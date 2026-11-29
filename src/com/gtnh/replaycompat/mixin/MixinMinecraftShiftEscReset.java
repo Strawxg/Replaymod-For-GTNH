@@ -1,5 +1,6 @@
 package com.gtnh.replaycompat.mixin;
 
+import com.gtnh.replaycompat.util.JumpScreenCloser;
 import com.gtnh.replaycompat.util.ReplayMouseState;
 
 import net.minecraft.client.Minecraft;
@@ -78,6 +79,13 @@ public abstract class MixinMinecraftShiftEscReset {
         try {
             ReplayMouseState.tick(this);
             ReplayMouseState.census(this);
+        } catch (Throwable ignored) {
+            // never disturb the game loop
+        }
+        try {
+            // Front jump (beta1.4): a jump arms a guard that refuses foreign container GUIs while the
+            // replay settles on the jump target; see JumpScreenCloser for the measurements behind it.
+            JumpScreenCloser.tick();
         } catch (Throwable ignored) {
             // never disturb the game loop
         }

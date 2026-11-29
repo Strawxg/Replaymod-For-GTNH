@@ -78,8 +78,32 @@ range (upstream silently ignores out-of-range values).
 
 ---
 
-## Reporting an issue
+## 5. Jump cleanup (beta1.4) — what it does and what it cannot fix
 
+**What it does**: after a replay jump, container GUIs (`GuiContainer` subclasses: GT machines, NEI
+recipe screens, chests/barrels) that the replay re-opens at the jump target are **refused**, and jGui
+wrappers left over from screens that are no longer current are dropped. The guard ends when the
+**replay time** passes the jump target by 5 s, or after 60 s. Chat, the ESC menu and ReplayMod's own
+screens are never touched.
+
+Known limits (all verified, none of them a regression):
+
+1. **Long backward jumps can run out of heap.** A backward jump makes ReplayMod rebuild the world and
+   replay every packet from the start of the recording; the guard loop in `ReplayHandler#doJump`
+   (`targetTime += 500` while the terrain screen is up) can end up replaying the *whole* recording
+   (measured: 4142 iterations, 37 s, on a 75-minute replay). With `-Xmx5120m` this ended in
+   `java.lang.OutOfMemoryError` inside `S26PacketMapChunkBulk` — ReplayMod's own path, not this patch.
+   Use 6–8 GB and restart the client before long back-jumps.
+2. **ModularUI2 noise.** Blocking a GT machine GUI (`com.cleanroommc.modularui.screen.GuiContainerWrapper`)
+   leaves that screen half-initialised; during the world-null window of a jump it can print
+   `ModularUI: Failed to resize sub tree of widget ...` in chat and
+   `NullPointerException: Cannot invoke "net.minecraft.world.World.func_72863_F()"` in the log.
+   Cosmetic only — the game keeps running. Being evaluated for a cleaner variant.
+3. **No cleanup outside jumps**: GUIs opened by normal playback stay (that is replay content), and a
+   container GUI the player opens *while* the 60 s guard is armed is refused too — press play to end
+   the guard.
+
+## Reporting an issue
 Please include:
 
 1. GTNH version, and your mod count (or `mods/` listing) — this patch is environment-sensitive;

@@ -35,6 +35,8 @@
     "MixinEntityClientPlayerMPWheelCommand",
     "MixinPacketListenerSaveGuard",
     "MixinOpenGuiHandlerConnectingGuard",
-    "MixinS0CPacketSpawnPlayerProfileGuard"
+    "MixinS0CPacketSpawnPlayerProfileGuard",
+    "MixinReplayHandlerCloseGuiOnJump",
+    "MixinMinecraftBlockGuiOnJump"
   ]
 }

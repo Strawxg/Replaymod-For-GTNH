@@ -1,4 +1,4 @@
-# 对原始 mod 的修改总账（release1.2）
+# 对原始 mod 的修改总账（release1.3）
 
 > 目标：让 **ReplayMod 1.7.10-2.5.2** 在 **GTNH 2.9.0 – 2.9.2** 上可用。
 > 本文只回答一件事：**我们到底改了原始 mod 的什么**。
@@ -9,10 +9,10 @@
 |---|---|
 | 被改的原始 jar | `replaymod-1.7.10-2.5.2.jar`（上游基线共 **6101** 个条目） |
 | **删除的条目** | **0** —— 上游内容一个都没删 |
-| **新增的条目** | **53** = **52 个 class**（`com/gtnh/replaycompat/**`）+ **1 个 mixin 配置**（`mixins.replaycompat.json`） |
+| **新增的条目** | **56** = **55 个 class**（`com/gtnh/replaycompat/**`）+ **1 个 mixin 配置**（`mixins.replaycompat.json`） |
 | **改写的上游文件** | **3 个**：`META-INF/MANIFEST.MF`、`mixins.recording.replaymod.json`、`assets/replaymod/lang/zh_CN.lang` |
-| 52 个新 class 的构成 | **30** 功能 mixin + **9** util（7 个类 + 2 个内部类）+ **12** ASM transformer + **1** coremod 入口 |
-| 当前版本 | **release1.2**：`Replaymod-2.5.2-GTNH-release1.2.jar`，`10884633` B，`SHA256 81523FFD75334E2295CC67AC233EE06153D07BF56807BC9B2121730C2F1EBB41` |
+| 55 个新 class 的构成 | **32** 功能 mixin + **10** util（8 个类 + 2 个内部类）+ **12** ASM transformer + **1** coremod 入口 |
+| 当前版本 | **release1.3**：`Replaymod-2.5.2-GTNH-release1.3.jar`，`10892548` B，`SHA256 CB15985AA4AC553F6586C91BBE40D5998EF18E7FBB1F7E1E6523FFF1996C5158` |
 
 **1.0 → 1.1 只改了补丁层里的 2 个 class，没有新增/删除任何条目**：`NullWorldGuard`（新增 5 个方法）与
 `MixinNetHandlerPlayClientNullWorldGuard`（`guard$deferRespawn` 先判「目标维度未注册就跳过」）。
@@ -20,6 +20,11 @@
 **1.1 → 1.2 只新增 1 个 class**：`MixinJourneymapWorldName`（注入 `journeymap.client.data.WorldData#getWorldName`，
 回放期间返回固定世界名，消掉 JourneyMap 的 NPE 刷屏），mixin 配置随之多一项。条目数 6153 → **6154** unique
 （6154 → 6155 raw），其余 class 字节不变。
+
+**1.2 → 1.3 新增 3 个 class**：`util/JumpScreenCloser`（跳转守卫：清 jGui wrapper、拦截外来容器界面）、
+`mixin/MixinReplayHandlerCloseGuiOnJump`（`doJump` HEAD + RETURN 两点武装）、`mixin/MixinMinecraftBlockGuiOnJump`
+（`Minecraft#displayGuiScreen` HEAD 取消显示）；另外 `mixin/MixinMinecraftShiftEscReset` 追加一行 `JumpScreenCloser.tick()`。
+条目数 6154 → **6157** unique（6155 → 6158 raw），mixin 配置 30 → **32** 项。
 
 **一句话**：**没有 fork 上游源码重新编译**。做法是——保留上游 jar 的全部内容，用脚本把一层
 `com.gtnh.replaycompat` 适配包**注入**进去，并把引导入口（manifest）、上游的一处 mixin 列表、

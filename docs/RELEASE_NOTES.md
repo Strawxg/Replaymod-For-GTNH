@@ -1,9 +1,22 @@
-# Release notes — release1.2
+# Release notes — release1.3
 
-**Attach to this release:** `Replaymod-2.5.2-GTNH-release1.2.jar`
-(`10884633` bytes · `SHA256 81523FFD75334E2295CC67AC233EE06153D07BF56807BC9B2121730C2F1EBB41`)
+**Attach to this release:** `Replaymod-2.5.2-GTNH-release1.3.jar`
+(`10892548` bytes · `SHA256 CB15985AA4AC553F6586C91BBE40D5998EF18E7FBB1F7E1E6523FFF1996C5158`)
 
 > ⚠️ **Disclaimer**: the patch layer was implemented **mainly by an AI coding agent (DeepSeek Harness / flash)**. The maintainer is not a professional programmer and does not fully understand the code, so **unknown defects may exist** — use at your own risk.
+
+## What changed in 1.3
+
+* **A replay jump no longer leaves machine / NEI GUIs on screen.** In a replay, jumping to a time
+  re-opens whatever container was open at that moment (the recording's own `OpenGui` packets). Those
+  screens used to stay on top of the timeline and had to be closed one by one with ESC. From 1.3 the
+  jump arms a guard that **refuses to display** foreign `GuiContainer` screens
+  (`Minecraft#displayGuiScreen`, `MixinMinecraftBlockGuiOnJump`) and drops jGui wrapper leftovers
+  (`VanillaGuiScreen.WRAPPERS`, `util/JumpScreenCloser`). The guard ends when the **replay time**
+  passes the jump target by 5 s, or after 60 s. Chat, the ESC menu and ReplayMod's own screens are
+  never touched, and nothing is suppressed outside a jump — during normal playback recorded GUIs are
+  still shown as before.
+* The 1.1 skip-unregistered-dimension guard and the 1.2 JourneyMap fix are unchanged.
 
 ## What changed in 1.2
 
@@ -25,14 +38,22 @@
 * GTNH 2.9.0 / 2.9.1: the same dependency check passes (AE2 `rv3-beta-1104`, Et Futurum `2.6.66`,
   CustomMainMenu `1.14.1`, UniMixins `0.3.1` — the target class bytes are identical on all three).
 
-## Known limitations (accepted for 1.2)
+## Known limitations (accepted for 1.3)
 
 Full list in [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md). Highlights:
 
-* **Other mods' interfaces still overlap the replay timeline.** Galaxy Map, GT machine screens, NEI and
-  the AE2 / GT input-output bus are drawn on top of the timeline and speed bar. Draw-order issue,
-  **not fixed in 1.2** — it is the first target of the new **Alpha branch** (Alpha → beta → release),
-  and will not reach a release before it is verified there.
+* **Long backward jumps can run out of heap.** A backward jump makes ReplayMod rebuild the world and
+  replay from the start of the recording; its `doJump` loop can even push the target to the end of the
+  recording (measured: 4142 iterations / 37 s on a 75-minute replay). With `-Xmx5120m` that ended in
+  `OutOfMemoryError` inside `S26PacketMapChunkBulk` — ReplayMod's own path, not this patch. Use 6–16 GB
+  and restart the client before long back-jumps.
+* **ModularUI2 noise after a refused GT machine GUI.** Blocking a GT machine screen leaves it
+  half-initialised, which can print `ModularUI: Failed to resize sub tree of widget …` in chat and a
+  `NullPointerException … "world" is null` in the log. Cosmetic only.
+* **While the guard is armed (≤60 s) a container GUI you open yourself is refused too** — press play to
+  end the guard.
+* **During normal playback** (not right after a jump) recorded GUIs are still drawn over the timeline,
+  exactly like 1.2. Jump cleanup only covers the jump itself.
 * **A recording started after the world finished loading contains no terrain / no player entry.**
   Enable ReplayMod's "auto start recording".
 * A replay that respawns into a dimension the client has never registered still skips that dimension
@@ -40,7 +61,7 @@ Full list in [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md). Highlights:
 
 ## Install
 
-1. Put `Replaymod-2.5.2-GTNH-release1.2.jar` into the GTNH instance `mods/`.
+1. Put `Replaymod-2.5.2-GTNH-release1.3.jar` into the GTNH instance `mods/`.
 2. Make sure these runtime dependencies are present: **UniMixins ≥ 0.1.7**, **GTNHLib ≥ 0.6.6**,
    **LWJGL3ify ≥ 1.5.7**.
 3. Remove the original `replaymod-1.7.10-2.5.2.jar` (same modid — this jar replaces it).
@@ -51,12 +72,12 @@ Full list in [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md). Highlights:
 ## Verifying your download
 
 ```powershell
-Get-FileHash .\Replaymod-2.5.2-GTNH-release1.2.jar -Algorithm SHA256
-# expected: 81523FFD75334E2295CC67AC233EE06153D07BF56807BC9B2121730C2F1EBB41
+Get-FileHash .\Replaymod-2.5.2-GTNH-release1.3.jar -Algorithm SHA256
+# expected: CB15985AA4AC553F6586C91BBE40D5998EF18E7FBB1F7E1E6523FFF1996C5158
 ```
 
-The jar contains **6154** unique entries (6155 raw), 52 classes under `com/gtnh/replaycompat/**`
-(30 mixins). Upstream has 6101 unique (6102 raw): both numbers are +53.
+The jar contains **6157** unique entries (6158 raw), 55 classes under `com/gtnh/replaycompat/**`
+(32 mixins). Upstream has 6101 unique (6102 raw): both numbers are +56.
 
 ---
 
