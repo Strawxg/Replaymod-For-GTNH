@@ -6,7 +6,7 @@
 > 录制、回放、导出视频。
 > 基于 ReplayMod（MIT，原作者 **CrushedPixel** / **johni0702**）。
 
-**当前版本：Release 1.2** · 对应 jar：`Replaymod-2.5.2-GTNH-release1.2.jar`
+**当前版本：Release 1.3** · 对应 jar：`Replaymod-2.5.2-GTNH-release1.3.jar`
 
 > ⚠️ **免责声明（务必阅读）**：本补丁层的实现**主要由 AI 编码代理（DeepSeek V4.1 Pro / Flash）完成**；维护者本人不是专业程序员，未完全掌握相关计算机代码知识。因此本项目**可能存在未知缺陷、兼容性问题或数据风险**。请**自行评估风险**后使用；欢迎反馈问题，但**不保证及时修复**。
 
@@ -23,7 +23,7 @@
 
 ## 安装
 
-1. 下载 `Replaymod-2.5.2-GTNH-release1.2.jar`，放入 GTNH 实例的 `mods/`。
+1. 下载 `Replaymod-2.5.2-GTNH-release1.3.jar`，放入 GTNH 实例的 `mods/`。
 2. 确保 `mods/` 里有以下**运行时依赖**（缺一不可）：
 
    | 依赖 | 最低版本 | 说明 |
@@ -59,7 +59,7 @@ ReplayMod 导出视频依赖 **ffmpeg**。ReplayMod 会按下面顺序查找（W
 > `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <码率> -pix_fmt yuv420p "<out.mp4>"`
 > 该命令在 ffmpeg 7/8/9 上均可用。
 
-## 已知限制（Release 1.2 接受）
+## 已知限制（Release 1.3 接受）
 
 - **回放期间的 JourneyMap NPE 刷屏已在 1.2 修复**：以前每次维度切换都会打一组
   `Couldn't get service name: java.lang.NullPointerException ... getRealmsServerName()`，现在不再出现
@@ -68,9 +68,15 @@ ReplayMod 导出视频依赖 **ffmpeg**。ReplayMod 会按下面顺序查找（W
   旧版本会直接抛 `IllegalArgumentException: Could not get provider type ...`；现在会**保留当前世界**并写一行日志
   `[replaycompat] skipped respawn to unregistered dimension N`。代价是那一段维度切换不会真的切过去（画面停在原维度）。
   判断依据是 `DimensionManager.isDimensionRegistered`，不写死任何维度名；GC 等正常注册的维度行为完全不变。
-- **其它 mod 的界面会盖住回放时间轴**：打开星系图 / GT 机器界面 / NEI / AE2·GT 输入输出总线等时，它们绘制在时间轴之上，
-  导致看不到、点不到时间轴；GC 的 HUD 警告（如「氧气装置配置无效」）同理。这是绘制层级问题，**1.2 未修复**，
-  已转入 **Alpha 分支**（Alpha → beta → Release）专门处理。
+- **跳转后的容器界面会被自动清理（1.3 新增）**：在回放里跳到某个时间点后，回放会按录像重开当时的 GT 机器界面 / NEI 容器 /
+  箱子等，以前它们会留在屏幕上盖住时间轴、要逐个按 ESC 关。1.3 起跳转会武装一个守卫：在 `Minecraft#displayGuiScreen` 上
+  直接拒绝这些 `GuiContainer` 界面的显示，并清掉 jGui 包装层遗留的绘制残留；守卫在「回放时间越过跳转点 +5 秒」或 60 秒
+  上限时解除。聊天框、ESC 菜单、ReplayMod 自己的界面一律不受影响。
+- **正常播放（非跳转）时其它 mod 的界面仍会盖住时间轴**：星系图 / GT 机器界面 / NEI / AE2·GT 输入输出总线等仍绘制在
+  时间轴之上，GC 的 HUD 警告同理——这是绘制层级问题，1.3 只处理「跳转后」的场景。
+- **超长回跳可能内存不足**：回跳会让 ReplayMod 重建世界并从录像开头重放（`doJump` 的重发循环还可能把目标一路推到录像
+  结尾，实测一次 75 分钟录像被整段重放、耗时 37 秒）。5 GB 堆会 OOM；建议 **6–16 GB** 堆，并在长回跳前重启客户端。
+- **被拒的 GT 机器界面（ModularUI2）可能刷一条聊天提示**（`ModularUI: Failed to resize sub tree ...`）与日志 NPE，仅观感问题。
 - **中途开始录制的录像可能缺地形 / 缺玩家条目**：ReplayMod 只在区块/玩家首次到达时记录。
   *建议*：开启 ReplayMod 的 **自动开始录制（AUTO_START_RECORDING）**，从进世界就开始录。
 - **回放里「人消失」通常是相机视角问题**（相机贴在第一人称/旁观者身上），不是实体丢失；用自由相机查看。
