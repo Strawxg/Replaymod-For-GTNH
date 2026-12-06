@@ -59,7 +59,7 @@ ReplayMod 导出视频依赖 **ffmpeg**。ReplayMod 会按下面顺序查找（W
 > `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <码率> -pix_fmt yuv420p "<out.mp4>"`
 > 该命令在 ffmpeg 7/8/9 上均可用。
 
-## 已知限制（Release 1.3 接受）
+## 已知限制（Release 1.4 接受）
 
 - **回放期间的 JourneyMap NPE 刷屏已在 1.2 修复**：以前每次维度切换都会打一组
   `Couldn't get service name: java.lang.NullPointerException ... getRealmsServerName()`，现在不再出现
@@ -84,10 +84,10 @@ ReplayMod 导出视频依赖 **ffmpeg**。ReplayMod 会按下面顺序查找（W
 
 - **拆分回放的后段可能没有地形（2026-12-06 新增）**：在回放中心把录像拆成 `_0` / `_1` 两段后，后一段打开时玩家周围可能不加载区块（夜空、脚下没有地面）。
   根因是拆分时 ReplayMod 的 ReplayStudio 把世界快照按**原版 1.7.10** 的包格式重写，而 GTNH 的 ChunkAPI / EndlessIDs 扩展了区块包格式，客户端解析失败后把这些包丢弃。
-  Alpha 线有一个实验性的离线修补器（`gtnh-split-repair.py`）：从 `raw\` 原始录像搬运地形包（原字节、不解码），插在后段 `S01 JoinGame` 之后，**尚未实机验证**。
+  我们另有一个实验性的离线修补方案（未随本仓库发布）：从 `raw\` 原始录像搬运地形包（原字节、不解码），插在后段 `S01 JoinGame` 之后，**尚未实机验证**。
   *建议*：拆分后不要期待后段 0 秒就有地形；或暂时不拆分，等修补器验证完。
 - **拆分后的后段可能堆叠之前打开的容器界面（2026-12-06 新增）**：快照会把切点之前打开的 ModularUI2 界面状态（约 1.8 万个包）在 0 秒重放，界面会叠在一起，且缺少完整容器数据；按 ESC 逐个关闭即可，不影响录像本身。
-- **回放中打开 Tinkers' Construct 制造站界面会崩溃（2026-12-06 新增）**：回放里缺少容器簿记，`CraftingStationGui.drawChest` 对空 `ChestLayout` 无保护，直接 NPE 崩溃（见 `crash-2026-12-06_09.31.20-client.txt`）。与本补丁无关，属上游 TConstruct 缺陷。*建议*：回放中不要打开该界面；崩溃后重进游戏即可，录像不会损坏。
+- **回放中打开 Tinkers' Construct 制造站界面会崩溃（2026-12-06 新增）**：回放里缺少容器簿记，`CraftingStationGui.drawChest` 对空 `ChestLayout` 无保护，直接 NPE 崩溃；属上游 TConstruct 缺陷。**1.4 起本补丁在客户端渲染入口加了防御守卫**（布局缺失时先重建一次，仍缺失则跳过背景绘制），实测回放中打开该界面不再崩溃。*建议*：使用 1.4 及以上版本；若仍崩溃，重进游戏即可，录像不会损坏。
 
 ## 构建（可选，从源码复现 jar）
 

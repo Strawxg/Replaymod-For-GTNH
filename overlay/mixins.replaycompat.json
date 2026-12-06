@@ -37,6 +37,7 @@
     "MixinOpenGuiHandlerConnectingGuard",
     "MixinS0CPacketSpawnPlayerProfileGuard",
     "MixinReplayHandlerCloseGuiOnJump",
-    "MixinMinecraftBlockGuiOnJump"
+    "MixinMinecraftBlockGuiOnJump",
+    "MixinCraftingStationChestLayoutGuard"
   ]
 }

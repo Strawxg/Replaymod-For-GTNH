@@ -61,7 +61,7 @@ This patch was tested with **ffmpeg 9.1 full_build**.
 > `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <bitrate> -pix_fmt yuv420p "<out.mp4>"`
 > It works on ffmpeg 7/8/9.
 
-## Known limitations (accepted for Release 1.3)
+## Known limitations (accepted for Release 1.4)
 
 - **JourneyMap's replay-time NPE flood is fixed in 1.2** — previously every dimension change logged a
   full `Couldn't get service name: java.lang.NullPointerException ... getRealmsServerName()` stack
@@ -98,10 +98,10 @@ This patch was tested with **ffmpeg 9.1 full_build**.
 
 - **A split replay's second segment may show no terrain (new, 2026-12-06)** — after splitting a recording into `_0` / `_1` in the replay center, the second half may open with missing chunks around the player (night sky, no ground under your feet).
   Cause: ReplayMod's ReplayStudio rewrites the world snapshot in **vanilla 1.7.10** packet layouts, while GTNH's ChunkAPI / EndlessIDs extend those chunk packets; the client fails to parse them and drops them.
-  There is an experimental offline repairer on the Alpha line (`gtnh-split-repair.py`): it copies terrain packets (raw bytes, never decoded) from the original recording in `raw\` and inserts them after `S01 JoinGame` in the second segment. It is **not verified in-game yet**.
+  An experimental offline repair approach exists on the Alpha line (not shipped with this repository): it copies terrain packets (raw bytes, never decoded) from the original recording in `raw\` and inserts them after `S01 JoinGame` in the second segment. It is **not verified in-game yet**.
   *Suggestion*: don't expect terrain at 0 s in the second segment after a split, or avoid splitting until the repairer is verified.
 - **The second segment may stack container screens that were open at the split point (new, 2026-12-06)** — the snapshot replays the ModularUI2 screen state from before the split at t=0 (about 18k packets), so those screens pile up without full container data. Press ESC to close them; the recording itself is unaffected.
-- **Opening a Tinkers' Construct Crafting Station screen during a replay crashes the client (new, 2026-12-06)** — replay lacks the container bookkeeping, and `CraftingStationGui.drawChest` dereferences a null `ChestLayout` without a guard (see `crash-2026-12-06_09.31.20-client.txt`). Unrelated to this patch; an upstream TConstruct defect. *Suggestion*: don't open that screen in a replay; restart the client after a crash, the recording is not damaged.
+- **Opening a Tinkers' Construct Crafting Station screen during a replay crashes the client (new, 2026-12-06)** — replay lacks the container bookkeeping, and `CraftingStationGui.drawChest` dereferences a null `ChestLayout` without a guard. It is an upstream TConstruct defect; **since 1.4 this patch adds a defensive guard at the client render entry** (rebuilds the layout once, otherwise skips the background), and opening that screen in a replay no longer crashes. *Suggestion*: stay on 1.4 or newer; if it still crashes, restart the client — the recording is not damaged.
 
 ## Building (optional, to reproduce the jar from source)
 

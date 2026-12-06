@@ -64,11 +64,14 @@ function Invoke-JavacPass {
     param([string]$Label, [string[]]$Files)
     if ($Files.Count -eq 0) { Write-Host "`n$Label - nothing to do"; return }
     Write-Host "`n$Label ($($Files.Count) file(s), one javac pass)"
-    $out = & $javac -proc:none -encoding UTF-8 -nowarn -cp $cp -d $OutDir @Files 2>&1
+    # NOTE: no `$out = ... 2>&1` capture here. DSH's sandbox forbids child-process
+    # pipes (`\\.\pipe\LOCAL\dotnet_*` -> Access denied), which killed every
+    # sandboxed build at this line. javac writes straight to the console; the
+    # exit code below is still checked per invocation.
+    & $javac -proc:none -encoding UTF-8 -nowarn -cp $cp -d $OutDir @Files
     if ($LASTEXITCODE -ne 0) {
         [void]$failures.Add("$Label  (exit $LASTEXITCODE)")
-        Write-Host "  FAIL" -ForegroundColor Red
-        $out | Select-Object -First 30 | ForEach-Object { "       $_" }
+        Write-Host "  FAIL - javac output above" -ForegroundColor Red
     } else {
         Write-Host "  ok" -ForegroundColor Green
     }
@@ -95,11 +98,10 @@ foreach ($n in $names) {
         Write-Host "  MISSING Mixin$n.java" -ForegroundColor Red
         continue
     }
-    $out = & $javac -proc:none -encoding UTF-8 -nowarn -cp $cp -d $OutDir $file 2>&1
+    & $javac -proc:none -encoding UTF-8 -nowarn -cp $cp -d $OutDir $file
     if ($LASTEXITCODE -ne 0) {
         [void]$failures.Add("MIXIN Mixin$n  (exit $LASTEXITCODE)")
-        Write-Host "  FAIL Mixin$n" -ForegroundColor Red
-        $out | Select-Object -First 25 | ForEach-Object { "       $_" }
+        Write-Host "  FAIL Mixin$n - javac output above" -ForegroundColor Red
     } else {
         Write-Host "  ok   Mixin$n"
     }

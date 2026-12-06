@@ -5,7 +5,7 @@ an adaptation of a mod whose 1.7.10 branch was abandoned upstream in 2021 — se
 broken, and a few things that *look* broken are actually by design (of ReplayMod, of GTNH, or of
 1.7.10 itself). This page is the honest list.
 
-Last updated for the **release1.3** build, plus the 2026-12-06 split-replay findings.
+Last updated for the **release1.4** build (TConstruct defensive guard), plus the 2026-12-06 split-replay findings.
 
 ---
 
@@ -69,12 +69,11 @@ Last updated for the **release1.3** build, plus the 2026-12-06 split-replay find
   GTNH's ChunkAPI / EndlessIDs extend those chunk packets, so the client fails to parse them and drops
   them. The `_1` half then starts with no usable chunks around the player (night sky, no ground), while
   `_0` is fine because it begins with the original recorded bytes. An **experimental offline repairer**
-  (`tools/gtnh-split-repair.py`, Alpha line) copies raw terrain packets (S21/S26/S23, never decoded)
+  (Alpha line, not shipped with this repository) copies raw terrain packets (S21/S26/S23, never decoded)
   from the original recording in `raw\` and inserts them right after `S01 JoinGame`. It is **not
   verified in-game yet**. Workaround: avoid splitting for now, or expect the second half to be empty.
 * **The second half may stack the container screens that were open at the split point.** The snapshot
-  replays the ModularUI2 screen state from before the cut at t=0 (about 18.6k packets in the
-  2026-11-29 recording), without the vanilla open-window/slot bookkeeping (this pack sends no
+  replays the ModularUI2 screen state from before the cut at t=0 (about 18.6k packets in one recording), without the vanilla open-window/slot bookkeeping (this pack sends no
   `S2D`/`S2E` packets at all), so the screens pile up with incomplete contents. Press ESC to close
   them; the recording itself is unaffected. Optional future fix: filter the t=0 ModularUI2 packets in
   the split repairer (at the cost of not preserving the UI that was open).
@@ -82,8 +81,9 @@ Last updated for the **release1.3** build, plus the 2026-12-06 split-replay find
   `CraftingStationGui.drawChest` dereferences a null `ChestLayout` (`CraftingStationGui.java:546`)
   because the replay lacks the container bookkeeping:
   `NullPointerException: Cannot read field "lShaped" because "x0" is null`. The stack contains no
-  `com.gtnh.replaycompat` or ReplayMod frames, and it also happens without this patch — it is an
-  upstream TConstruct defect. Workaround: don't open that screen while a replay is playing; restart
+  `com.gtnh.replaycompat` or ReplayMod frames, and it also happens without this patch — an upstream
+  TConstruct defect. Since 1.4 the patch adds a defensive guard at the render entry
+  (rebuilds the layout once, otherwise skips the background), and opening that screen no longer crashes. Workaround: don't open that screen while a replay is playing; restart
   the client after the crash, the recording is not damaged.
 
 ## 3. Explicitly out of scope
