@@ -6,7 +6,9 @@
 > recording, replay, and video export.
 > Based on ReplayMod (MIT, by **CrushedPixel** / **johni0702**).
 
-**Current version: Release 1.3** · jar: `Replaymod-2.5.2-GTNH-release1.3.jar`
+**Current version: Release 1.4** · jar: `Replaymod-2.5.2-GTNH-release1.4.jar`
+
+**New in 1.4**: opening a Tinkers' Construct Crafting Station screen in a replay no longer crashes the client (defensive client render guard; see Known limitations).
 
 > ⚠️ **Disclaimer (please read)**: this patch layer was implemented **mainly by an AI coding agent (DeepSeek V4.1 Pro / Flash)**. The maintainer is not a professional programmer and does not fully understand the code, so **unknown defects, compatibility issues or data risks may exist**. Use at your own risk; feedback is welcome, but fixes are not guaranteed.
 
@@ -24,7 +26,7 @@ needs (UniMixins / GTNHLib / LWJGL3ify).
 
 ## Install
 
-1. Download `Replaymod-2.5.2-GTNH-release1.3.jar` and put it into the GTNH instance's `mods/`.
+1. Download `Replaymod-2.5.2-GTNH-release1.4.jar` and put it into the GTNH instance's `mods/`.
 2. Make sure the following **runtime dependencies** are present (all required):
 
    | Dependency | Minimum | Notes |
