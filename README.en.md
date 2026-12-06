@@ -96,6 +96,13 @@ This patch was tested with **ffmpeg 9.1 full_build**.
   or attached to a spectated player), not a missing entity; use the free camera.
 - More complete known issues: [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md).
 
+- **A split replay's second segment may show no terrain (new, 2026-12-06)** — after splitting a recording into `_0` / `_1` in the replay center, the second half may open with missing chunks around the player (night sky, no ground under your feet).
+  Cause: ReplayMod's ReplayStudio rewrites the world snapshot in **vanilla 1.7.10** packet layouts, while GTNH's ChunkAPI / EndlessIDs extend those chunk packets; the client fails to parse them and drops them.
+  There is an experimental offline repairer on the Alpha line (`gtnh-split-repair.py`): it copies terrain packets (raw bytes, never decoded) from the original recording in `raw\` and inserts them after `S01 JoinGame` in the second segment. It is **not verified in-game yet**.
+  *Suggestion*: don't expect terrain at 0 s in the second segment after a split, or avoid splitting until the repairer is verified.
+- **The second segment may stack container screens that were open at the split point (new, 2026-12-06)** — the snapshot replays the ModularUI2 screen state from before the split at t=0 (about 18k packets), so those screens pile up without full container data. Press ESC to close them; the recording itself is unaffected.
+- **Opening a Tinkers' Construct Crafting Station screen during a replay crashes the client (new, 2026-12-06)** — replay lacks the container bookkeeping, and `CraftingStationGui.drawChest` dereferences a null `ChestLayout` without a guard (see `crash-2026-12-06_09.31.20-client.txt`). Unrelated to this patch; an upstream TConstruct defect. *Suggestion*: don't open that screen in a replay; restart the client after a crash, the recording is not damaged.
+
 ## Building (optional, to reproduce the jar from source)
 
 See [`docs/BUILDING.md`](docs/BUILDING.md). Requires:
