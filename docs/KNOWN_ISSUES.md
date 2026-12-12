@@ -71,7 +71,7 @@ Last updated for the **release1.5** build (chest-less Crafting Station transpare
   `_0` is fine because it begins with the original recorded bytes. An **experimental offline repairer**
   (Alpha line, not shipped with this repository) copies raw terrain packets (S21/S26/S23, never decoded)
   from the original recording in `raw\` and inserts them right after `S01 JoinGame`. It is **not
-  verified in-game yet**. Workaround: avoid splitting for now, or expect the second half to be empty.
+  verified in-game yet**. Workaround: avoid splitting for now, or expect the second half to be empty. Since 1.5 the editor shows a confirmation dialog when the split is applied (continue / cancel / back up first); it only appears when a split marker is present and stores a don't-show-again flag in `config/replaycompat.cfg`.
 * **The second half may stack the container screens that were open at the split point.** The snapshot
   replays the ModularUI2 screen state from before the cut at t=0 (about 18.6k packets in one recording), without the vanilla open-window/slot bookkeeping (this pack sends no
   `S2D`/`S2E` packets at all), so the screens pile up with incomplete contents. Press ESC to close

@@ -38,6 +38,7 @@
     "MixinS0CPacketSpawnPlayerProfileGuard",
     "MixinReplayHandlerCloseGuiOnJump",
     "MixinMinecraftBlockGuiOnJump",
-    "MixinCraftingStationChestLayoutGuard"
+    "MixinCraftingStationChestLayoutGuard",
+    "MixinGuiEditReplaySplitWarning"
   ]
 }
