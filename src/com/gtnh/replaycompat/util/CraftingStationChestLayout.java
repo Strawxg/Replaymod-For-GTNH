@@ -21,13 +21,19 @@ import java.lang.reflect.Method;
  * layout. Calling {@code updateChest()} once on first draw restores the state initGui would have
  * produced; if that still fails, the caller cancels the background draw so the gui degrades
  * instead of killing the game.
+ *
+ * <p>A station without a chest legitimately has {@code chestLayout == null} for its whole life.
+ * That case must not be "repaired" or cancelled: the gui simply draws without the chest section,
+ * and cancelling its background makes the whole gui transparent. {@link #hasChest(Object)} exists
+ * so callers can distinguish "no chest" (leave alone) from "chest present but layout missing"
+ * (repair / degrade).
  */
 public final class CraftingStationChestLayout {
 
     private static Class<?> cachedClass;
     private static Field layoutField;
-    private static Method hasChest;
-    private static Method updateChest;
+    private static Method hasChestMethod;
+    private static Method updateChestMethod;
     private static boolean failed;
     private static boolean warned;
 
@@ -40,8 +46,8 @@ public final class CraftingStationChestLayout {
         }
         cachedClass = clazz;
         layoutField = null;
-        hasChest = null;
-        updateChest = null;
+        hasChestMethod = null;
+        updateChestMethod = null;
         failed = false;
         try {
             Field field = clazz.getDeclaredField("chestLayout");
@@ -49,15 +55,32 @@ public final class CraftingStationChestLayout {
             layoutField = field;
             Method has = clazz.getDeclaredMethod("hasChest");
             has.setAccessible(true);
-            hasChest = has;
+            hasChestMethod = has;
             Method update = clazz.getDeclaredMethod("updateChest");
             update.setAccessible(true);
-            updateChest = update;
+            updateChestMethod = update;
         } catch (Throwable t) {
             failed = true;
             warn("resolve", t);
         }
         return !failed;
+    }
+
+    /**
+     * @return true when the gui currently has a chest attached ({@code hasChest()}).
+     *         Returns false when the method cannot be resolved, so callers treat the gui as a
+     *         plain, chest-less station and leave it alone.
+     */
+    public static boolean hasChest(Object gui) {
+        if (gui == null || !resolve(gui.getClass())) {
+            return false;
+        }
+        try {
+            return Boolean.TRUE.equals(hasChestMethod.invoke(gui));
+        } catch (Throwable t) {
+            warn("hasChest", t);
+            return false;
+        }
     }
 
     /**
@@ -78,20 +101,21 @@ public final class CraftingStationChestLayout {
 
     /**
      * Runs the gui's own {@code updateChest()} to rebuild the layout (exactly what initGui does
-     * when the chest is known at that point).
+     * when the chest is known at that point). Callers must only reach this when
+     * {@link #hasChest(Object)} is true: a chest-less station is supposed to keep a null layout.
      *
-     * @return true when there is nothing to repair (no chest attached) or the layout is non-null
-     *         afterwards; false when the repair could not be performed.
+     * @return true when the layout is non-null afterwards; false when the repair could not be
+     *         performed.
      */
     public static boolean tryUpdateChest(Object gui) {
         if (gui == null || !resolve(gui.getClass())) {
             return false;
         }
         try {
-            if (hasChest != null && !Boolean.TRUE.equals(hasChest.invoke(gui))) {
+            if (hasChestMethod != null && !Boolean.TRUE.equals(hasChestMethod.invoke(gui))) {
                 return true;
             }
-            updateChest.invoke(gui);
+            updateChestMethod.invoke(gui);
             return layoutField.get(gui) != null;
         } catch (Throwable t) {
             warn("updateChest", t);

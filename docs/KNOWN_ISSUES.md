@@ -5,7 +5,7 @@ an adaptation of a mod whose 1.7.10 branch was abandoned upstream in 2021 — se
 broken, and a few things that *look* broken are actually by design (of ReplayMod, of GTNH, or of
 1.7.10 itself). This page is the honest list.
 
-Last updated for the **release1.4** build (TConstruct defensive guard), plus the 2026-12-06 split-replay findings.
+Last updated for the **release1.5** build (chest-less Crafting Station transparency fix), plus the 2026-12-06 split-replay findings.
 
 ---
 
@@ -82,8 +82,10 @@ Last updated for the **release1.4** build (TConstruct defensive guard), plus the
   because the replay lacks the container bookkeeping:
   `NullPointerException: Cannot read field "lShaped" because "x0" is null`. The stack contains no
   `com.gtnh.replaycompat` or ReplayMod frames, and it also happens without this patch — an upstream
-  TConstruct defect. Since 1.4 the patch adds a defensive guard at the render entry
-  (rebuilds the layout once, otherwise skips the background), and opening that screen no longer crashes. Workaround: don't open that screen while a replay is playing; restart
+  TConstruct defect. Since 1.4 the patch adds a defensive guard at the render entry, and since 1.5 it first checks
+  for an adjacent chest: a chest-less station (null layout is legal there) is left to TConstruct's
+  own logic, and only a chest-attached screen with a missing layout is rebuilt or has its background
+  skipped. Opening that screen no longer crashes. Workaround: don't open that screen while a replay is playing; restart
   the client after the crash, the recording is not damaged.
 
 ## 3. Explicitly out of scope

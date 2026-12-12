@@ -6,9 +6,9 @@
 > recording, replay, and video export.
 > Based on ReplayMod (MIT, by **CrushedPixel** / **johni0702**).
 
-**Current version: Release 1.4** · jar: `Replaymod-2.5.2-GTNH-release1.4.jar`
+**Current version: Release 1.5** · jar: `Replaymod-2.5.2-GTNH-release1.5.jar`
 
-**New in 1.4**: opening a Tinkers' Construct Crafting Station screen in a replay no longer crashes the client (defensive client render guard; see Known limitations).
+**New in 1.5**: fixed a regression introduced in 1.4 — opening a Tinkers' Construct Crafting Station **without an adjacent chest** in a replay turned the GUI background transparent. The 1.5 guard lets the chest-less case run TConstruct's own logic; only "has chest but layout missing" rebuilds/falls back. Chest-attached screens behave as in 1.4.
 
 > ⚠️ **Disclaimer (please read)**: this patch layer was implemented **mainly by an AI coding agent (DeepSeek V4.1 Pro / Flash)**. The maintainer is not a professional programmer and does not fully understand the code, so **unknown defects, compatibility issues or data risks may exist**. Use at your own risk; feedback is welcome, but fixes are not guaranteed.
 
@@ -26,7 +26,7 @@ needs (UniMixins / GTNHLib / LWJGL3ify).
 
 ## Install
 
-1. Download `Replaymod-2.5.2-GTNH-release1.4.jar` and put it into the GTNH instance's `mods/`.
+1. Download `Replaymod-2.5.2-GTNH-release1.5.jar` and put it into the GTNH instance's `mods/`.
 2. Make sure the following **runtime dependencies** are present (all required):
 
    | Dependency | Minimum | Notes |
@@ -63,7 +63,7 @@ This patch was tested with **ffmpeg 9.1 full_build**.
 > `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <bitrate> -pix_fmt yuv420p "<out.mp4>"`
 > It works on ffmpeg 7/8/9.
 
-## Known limitations (accepted for Release 1.4)
+## Known limitations (accepted for Release 1.5)
 
 - **JourneyMap's replay-time NPE flood is fixed in 1.2** — previously every dimension change logged a
   full `Couldn't get service name: java.lang.NullPointerException ... getRealmsServerName()` stack
@@ -103,7 +103,7 @@ This patch was tested with **ffmpeg 9.1 full_build**.
   An experimental offline repair approach exists on the Alpha line (not shipped with this repository): it copies terrain packets (raw bytes, never decoded) from the original recording in `raw\` and inserts them after `S01 JoinGame` in the second segment. It is **not verified in-game yet**.
   *Suggestion*: don't expect terrain at 0 s in the second segment after a split, or avoid splitting until the repairer is verified.
 - **The second segment may stack container screens that were open at the split point (new, 2026-12-06)** — the snapshot replays the ModularUI2 screen state from before the split at t=0 (about 18k packets), so those screens pile up without full container data. Press ESC to close them; the recording itself is unaffected.
-- **Opening a Tinkers' Construct Crafting Station screen during a replay crashes the client (new, 2026-12-06)** — replay lacks the container bookkeeping, and `CraftingStationGui.drawChest` dereferences a null `ChestLayout` without a guard. It is an upstream TConstruct defect; **since 1.4 this patch adds a defensive guard at the client render entry** (rebuilds the layout once, otherwise skips the background), and opening that screen in a replay no longer crashes. *Suggestion*: stay on 1.4 or newer; if it still crashes, restart the client — the recording is not damaged.
+- **Opening a Tinkers' Construct Crafting Station screen during a replay crashes the client (fixed in 1.4; 1.5 fixes the chest-less regression)** — replay lacks the container bookkeeping, and `CraftingStationGui.drawChest` dereferences a null `ChestLayout` without a guard; it is an upstream TConstruct defect. **Since 1.4 the patch adds a defensive guard at the client render entry**, but 1.4's guard also cancelled the background for a chest-less station (where a null layout is legal), making the GUI transparent. **Since 1.5 the guard checks for an adjacent chest first: chest-less passes through unchanged, and only a chest-attached screen with a missing layout is rebuilt or has its background skipped**; chest-attached screens behave as in 1.4. *Suggestion*: use 1.5 or newer.
 
 ## Building (optional, to reproduce the jar from source)
 

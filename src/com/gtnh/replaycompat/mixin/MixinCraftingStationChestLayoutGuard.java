@@ -37,11 +37,19 @@ import com.gtnh.replaycompat.util.CraftingStationChestLayout;
  *
  * <h3>Fix</h3>
  *
- * At the head of {@code func_146976_a}, if {@code chestLayout} is null, run the gui's own
- * {@code updateChest()} once (the state initGui would have built). If the layout is still null
- * afterwards, cancel the background draw. Both branches are render-only: no container, packet or
- * save state is touched. The reflection lives in {@link CraftingStationChestLayout}; a missing
- * field or method makes the whole patch a no-op instead of a hard failure.
+ * At the head of {@code func_146976_a}, stations without a chest are left completely alone
+ * ({@code hasChest()} false means the gui is supposed to draw without the chest section and the
+ * layout is expected to be null). For a station with a chest, if {@code chestLayout} is null,
+ * run the gui's own {@code updateChest()} once (the state initGui would have built). If the
+ * layout is still null afterwards, cancel the background draw. Both branches are render-only:
+ * no container, packet or save state is touched. The reflection lives in
+ * {@link CraftingStationChestLayout}; a missing field or method makes the whole patch a no-op
+ * instead of a hard failure.
+ *
+ * <p>Version history: the first cut cancelled on every frame whose layout was null, which made
+ * chest-less stations (layout null by design, see {@code hasChest()} in {@code CraftingStationGui})
+ * lose their background within one frame and go transparent. The chest-less early return fixes
+ * that regression without touching the chest-present path.
  *
  * <p>{@code remap = false} because TConstruct is a normal Forge mod (never remapped) and the
  * method keeps its SRG name, {@code func_146976_a}. {@code require = 0} keeps the patch harmless
@@ -57,6 +65,11 @@ public abstract class MixinCraftingStationChestLayoutGuard {
     private void replaycompat$guardNullChestLayout(float partialTicks, int mouseX, int mouseY,
                                                    CallbackInfo ci) {
         Object gui = this;
+        // No chest: the layout is supposed to stay null, the gui draws fine without the chest
+        // section. Never repair and never cancel here.
+        if (!CraftingStationChestLayout.hasChest(gui)) {
+            return;
+        }
         if (!CraftingStationChestLayout.isNull(gui)) {
             return;
         }
