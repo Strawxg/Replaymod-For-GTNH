@@ -5,7 +5,7 @@ an adaptation of a mod whose 1.7.10 branch was abandoned upstream in 2021 — se
 broken, and a few things that *look* broken are actually by design (of ReplayMod, of GTNH, or of
 1.7.10 itself). This page is the honest list.
 
-Last updated for the **release1.5** build (chest-less Crafting Station transparency fix), plus the 2026-12-06 split-replay findings.
+Last updated for the **release1.6** build (replay GUI suppression + ReplayMod hotkey fix), plus the 2026-12-06 split-replay findings.
 
 ---
 
@@ -43,15 +43,27 @@ Last updated for the **release1.5** build (chest-less Crafting Station transpare
   grab the mouse back.
 * **The wheel sensitivity scale differs per camera type.** The default camera uses a ±1000 "gear"
   scale, so the default 10 steps per notch is coarse; `/replaycompat wheel 1` makes it fine-grained.
+* **ReplayMod single-press hotkeys (numpad and non-conflicting bindings) are fixed in 1.6.** In GTNH,
+  Controlling cancels `KeyBinding.onTick` at HEAD, so ReplayMod's RETURN-injected
+  `KeyBindingEventCallback` never fires and `KeyBindingRegistry`'s `wasPressed()` loop never runs.
+  1.6 adds a per-tick pure-reflection fallback (`ReplayKeyEventPoller`) plus focus protection for the
+  locked-mouse bridge (`ReplayKeyBridge`); conflict-marked (red) bindings are left untouched.
+  `enableReplayKeyEventFallback=false` in `config/replaycompat.cfg` disables the fallback.
 
 ### Interface & rendering
 
-* **Other mods' screens and HUD elements overlap the replay timeline.** Opening Galaxy Map, a GT
-  machine GUI, NEI or similar puts their interface on top of the replay timeline and speed bar, so the
-  timeline cannot be seen or clicked until they are closed. GC's HUD warnings (e.g. "氧气装置配置无效")
-  are drawn over the timeline in the same way. This is draw order, not a crash: ReplayMod's overlay is
-  drawn in the HUD layer (`RenderGameOverlayEvent.Text`, via `AbstractGuiOverlay#renderOverlay`), while
-  those screens/HUDs draw after it. **Not fixed in 1.1** — planned for 1.2.
+* **Other mods' container screens are no longer shown during a replay (new in 1.6).** During a replay
+  (continuous playback, pause, 8x, jumps and export) GT machine (ModularUI2), chest, backpack, EnderIO
+  conduit and other foreign `GuiContainer` screens are suppressed: ModularUI2 `OpenGui`/`ReopenGui`
+  packets are cancelled at HEAD (since 1.10) and `Minecraft#displayGuiScreen` refuses foreign container
+  screens during continuous playback and jumps (since 1.6), so the timeline is no longer covered.
+  ReplayMod's own screens, chat and the ESC menu are unaffected, and normal gameplay is unchanged.
+  Set `suppressModularUiGuis` and/or `suppressReplayContainerGuis` to `false` in
+  `config/replaycompat.cfg` to roll back (default `true`). HUD overlays (Galaxy Map, NEI overlay, GC HUD
+  warnings) are not containers and are still drawn on top.
+* **A refused GT machine GUI (ModularUI2) is blocked before construction since 1.6** (so the
+  `ModularUI: Failed to resize sub tree ...` chat line and log NPE normally no longer appear; setting
+  `suppressModularUiGuis` to `false` may bring them back).
 * **Clicking far along the big timeline reloads the replay** (you see `Client disconnected from
   server`). Verified to be upstream's replay mechanism, not an input bug — jumping is a reload by design.
 * **Export does not support depth output**, and is somewhat slower than stock ReplayMod.
@@ -72,11 +84,12 @@ Last updated for the **release1.5** build (chest-less Crafting Station transpare
   (Alpha line, not shipped with this repository) copies raw terrain packets (S21/S26/S23, never decoded)
   from the original recording in `raw\` and inserts them right after `S01 JoinGame`. It is **not
   verified in-game yet**. Workaround: avoid splitting for now, or expect the second half to be empty. Since 1.5 the editor shows a confirmation dialog when the split is applied (continue / cancel / back up first); it only appears when a split marker is present and stores a don't-show-again flag in `config/replaycompat.cfg`.
-* **The second half may stack the container screens that were open at the split point.** The snapshot
-  replays the ModularUI2 screen state from before the cut at t=0 (about 18.6k packets in one recording), without the vanilla open-window/slot bookkeeping (this pack sends no
-  `S2D`/`S2E` packets at all), so the screens pile up with incomplete contents. Press ESC to close
-  them; the recording itself is unaffected. Optional future fix: filter the t=0 ModularUI2 packets in
-  the split repairer (at the cost of not preserving the UI that was open).
+* **The second half may stack the container screens that were open at the split point (covered by the
+  1.6 GUI suppression).** The snapshot replays the ModularUI2 screen state from before the cut at t=0
+  (about 18.6k packets in one recording), without the vanilla open-window/slot bookkeeping (this pack
+  sends no `S2D`/`S2E` packets at all). Since 1.6 container screens and ModularUI2 OpenGui packets are
+  suppressed during replay, so the stacking no longer appears; the missing-terrain issue above is still
+  unfixed. Optional future fix: filter the t=0 ModularUI2 packets in the split repairer.
 * **Opening a Tinkers' Construct Crafting Station screen during a replay crashes the client.**
   `CraftingStationGui.drawChest` dereferences a null `ChestLayout` (`CraftingStationGui.java:546`)
   because the replay lacks the container bookkeeping:
@@ -104,13 +117,15 @@ range (upstream silently ignores out-of-range values).
 
 ---
 
-## 5. Jump cleanup (beta1.4) — what it does and what it cannot fix
+## 5. Jump cleanup (beta1.4), extended to continuous playback (1.6) — what it does and what it cannot fix
 
 **What it does**: after a replay jump, container GUIs (`GuiContainer` subclasses: GT machines, NEI
 recipe screens, chests/barrels) that the replay re-opens at the jump target are **refused**, and jGui
 wrappers left over from screens that are no longer current are dropped. The guard ends when the
 **replay time** passes the jump target by 5 s, or after 60 s. Chat, the ESC menu and ReplayMod's own
-screens are never touched.
+screens are never touched. Since 1.6 the same refusal also applies to foreign `GuiContainer` screens
+outside jumps during continuous playback, and the guard resolves the replay handler before the first
+jump as well.
 
 Known limits (all verified, none of them a regression):
 
@@ -124,10 +139,12 @@ Known limits (all verified, none of them a regression):
    leaves that screen half-initialised; during the world-null window of a jump it can print
    `ModularUI: Failed to resize sub tree of widget ...` in chat and
    `NullPointerException: Cannot invoke "net.minecraft.world.World.func_72863_F()"` in the log.
-   Cosmetic only — the game keeps running. Being evaluated for a cleaner variant.
-3. **No cleanup outside jumps**: GUIs opened by normal playback stay (that is replay content), and a
-   container GUI the player opens *while* the 60 s guard is armed is refused too — press play to end
-   the guard.
+   Cosmetic only — the game keeps running. Since 1.6 ModularUI2 OpenGui packets are cancelled before
+   construction, so this normally no longer occurs.
+3. **Continuous playback now suppresses foreign container GUIs too (1.6)**: a container GUI the player
+   opens during replay playback is refused; pressing play is no longer required to end a jump guard for
+   loaded replays. A container GUI opened *while* the jump guard is armed is also refused — press play
+   to pass +5 s of replay time.
 
 ## Reporting an issue
 Please include:

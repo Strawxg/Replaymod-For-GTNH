@@ -49,9 +49,11 @@ repository's source tree.
 ## Who made this
 
 * **The maintainer** — in-game testing, field reports, and the decisions about what to fix.
-* **An AI coding agent** (DeepSeek Harness, `deepseek-flash` / `deepseek-v4-pro`) — implemented the
-  patch layer, did the bytecode archaeology (`javap` against both the MCP-named and the SRG-named
-  Minecraft jars), and wrote this documentation.
+* **AI coding agents** — **DeepSeek Harness** (`deepseek-flash` / `deepseek-v4-pro`) implemented
+  releases 1.0–1.5, did the bytecode archaeology (`javap` against both the MCP-named and the
+  SRG-named Minecraft jars), and wrote this documentation; since 2026-12-14 it handles feasibility
+  checks, evidence gathering and review. **GPT-6.3-Astra** has been the main implementer since
+  2026-12-14 (risk confirmation, code reasoning and implementation).
 * **Two external testers** on a ~340-mod pack, who ran builds in a real GTNH world and reported what
   actually broke.
 

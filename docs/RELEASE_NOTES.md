@@ -1,3 +1,46 @@
+# Release notes — release1.6
+
+**Attach to this release:** `Replaymod-2.5.2-GTNH-release1.6.jar`
+(`10911381` bytes · `SHA256 3C342E0B4D3971F3F2641FFFCF05EA695247BE5AB43C3844AA0C0082AE3DDC9F`)
+
+> ⚠️ **Disclaimer**: the patch layer is implemented by AI coding agents — GPT-6.3-Astra (main
+> construction since 2026-12-14) and DeepSeek Harness (evidence gathering, review, build, docs). The
+> maintainer is not a professional programmer and does not fully understand the code, so **unknown
+> defects may exist** — use at your own risk.
+
+## What changed in 1.6
+
+* **Replay GUI suppression.** During a replay, ModularUI2 (GT machine) `OpenGui`/`ReopenGui` packets are
+  cancelled before execution (since 1.10), and foreign container screens (`GuiContainer` subclasses:
+  chests, backpacks, EnderIO conduits, etc.) are refused at `Minecraft#displayGuiScreen` during
+  continuous playback and jumps (since 1.6). The timeline is no longer covered by these screens.
+  ReplayMod's own screens, chat and the ESC menu are untouched; normal gameplay is unchanged. Config
+  switches in `config/replaycompat.cfg`: `suppressModularUiGuis=true`,
+  `suppressReplayContainerGuis=true` (set to `false` to roll back).
+* **ReplayMod hotkey fix.** Controlling cancels `KeyBinding.onTick` at HEAD, so ReplayMod's
+  `KeyBindingEventCallback` never fires and single-press hotkeys (numpad, H, etc., non-conflicting
+  bindings) stop working. 1.6 adds `ReplayKeyEventPoller` (per-tick reflection fallback that consumes
+  pending `pressTime` only when focus/overlay checks pass) and focus protection for the locked-mouse
+  `ReplayKeyBridge`. Conflict-marked (red) bindings are left untouched. Config switch:
+  `enableReplayKeyEventFallback=true`.
+* 1.5 split confirmation dialog, 1.4 TConstruct crafting-station guard, 1.3 jump GUI cleanup, 1.2
+  JourneyMap fix and 1.1 unregistered-dimension guard are retained.
+
+## Tested with
+
+* **GT New Horizons 2.9.2** (Java 26, Qomicex launcher, 16 GB heap): user-verified on 2026-12-14 —
+  all GUI screens no longer render during replay; forward jump, pause, speed change, keyframes and
+  1080p60 export match the current edit; hotkeys work normally. Backward jumps are not part of the
+  acceptance (ReplayMod's own native OOM path, see KNOWN_ISSUES).
+* Release artifact: 64 classes (36 mixin + 15 util + 13 coremod/asm), jar 6166 unique / 6167 raw
+  entries, verified 2026-12-14.
+
+## Known limitations (accepted for 1.6)
+
+Full list in [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md). Highlights: long backward jumps can run out of heap
+(ReplayMod path); split replays can still lose terrain in the second half; Twilight Forest protection
+boxes remain visible; JourneyMap / HUD overlays still draw over the timeline.
+
 # Release notes — release1.3
 
 **Attach to this release:** `Replaymod-2.5.2-GTNH-release1.3.jar`
@@ -177,8 +220,9 @@ See [`BUILDING.md`](BUILDING.md).
 
 ## Credits
 
-**The maintainer** (in-game testing and field reports), an **AI coding agent**
-(DeepSeek Harness / `deepseek-flash`, implementation and bytecode analysis), two external testers,
+**The maintainer** (in-game testing and field reports), **AI coding agents** (DeepSeek Harness /
+`deepseek-flash` for releases 1.0–1.5, bytecode analysis and review; GPT-6.3-Astra as main
+implementer since 2026-12-14), two external testers,
 and the toolchain: Java 8 `javac`, Mixin 0.8.7 / UniMixins, ASM 9.x, RetroFuturaGradle, `javap`.
 Upstream ReplayMod is **MIT** by CrushedPixel and johni0702.
 

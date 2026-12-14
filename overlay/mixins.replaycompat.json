@@ -39,6 +39,8 @@
     "MixinReplayHandlerCloseGuiOnJump",
     "MixinMinecraftBlockGuiOnJump",
     "MixinCraftingStationChestLayoutGuard",
-    "MixinGuiEditReplaySplitWarning"
+    "MixinGuiEditReplaySplitWarning",
+    "MixinOpenGuiPacketReplaySuppress",
+    "MixinReopenGuiPacketReplaySuppress"
   ]
 }

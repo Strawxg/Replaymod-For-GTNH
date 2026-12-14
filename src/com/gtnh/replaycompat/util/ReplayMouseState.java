@@ -179,6 +179,7 @@ public final class ReplayMouseState {
      * would wipe the movement keys on every frame (pit 48).
      */
     public static void tick(Object minecraft) {
+        ReplayKeyEventPoller.tick(minecraft);
         try {
             resolve();
             // Install the hotkey bridge on the first tick (render thread). It forwards only while the

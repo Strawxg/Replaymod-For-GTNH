@@ -23,9 +23,14 @@ import com.replaymod.editor.gui.GuiEditReplay;
  * world (see the 2026-12-06 split repair). The warning offers: continue, cancel, or make a
  * pre-split backup copy first, and remembers "don't show again".
  *
- * <p>Hook choice: {@code apply()} HEAD. At that moment no marker has been written, no worker thread
- * started and the recording is untouched -- cancelling is a pure no-op. Continuing simply re-enters
- * {@code apply()} once with the bypass flag set.
+ * <p>Hook choice: {@code apply()} HEAD, but the dialog only appears when the marker list actually
+ * contains a split marker, i.e. the user picked "insert split" earlier and is now applying. At
+ * that moment no marker has been written, no worker thread started and the recording is
+ * untouched -- cancelling is a pure no-op. Continuing simply re-enters {@code apply()} once with
+ * the bypass flag set.
+ *
+ * <p>This class must not link Minecraft members by name (plain classes are not remapped); the
+ * shared state lives in {@link SplitWarning}, which resolves Minecraft reflectively.
  */
 @Mixin(targets = "com.replaymod.editor.gui.GuiEditReplay", remap = false)
 public abstract class MixinGuiEditReplaySplitWarning {
@@ -76,10 +81,13 @@ public abstract class MixinGuiEditReplaySplitWarning {
         replaycompat$waiting = true;
 
         final GuiEditReplay editor = (GuiEditReplay) (Object) this;
-        new SplitWarningPopup(editor, backup -> {
+        new SplitWarningPopup(editor, choice -> {
             replaycompat$waiting = false;
+            if ("cancel".equals(choice)) {
+                return;
+            }
             replaycompat$bypass = true;
-            if (backup) {
+            if ("backup".equals(choice)) {
                 Path saved = SplitWarning.backup(input);
                 if (saved != null) {
                     System.out.println("[replaycompat] split backup written: " + saved);

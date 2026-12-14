@@ -165,7 +165,8 @@ public final class SplitWarning {
         }
     }
 
-    private static Properties load() {
+    // Also read by ReplayGuiPolicy at replay creation. Preserve unrelated keys on save.
+    static Properties load() {
         Properties properties = new Properties();
         File file = configFile();
         if (file != null && file.isFile()) {

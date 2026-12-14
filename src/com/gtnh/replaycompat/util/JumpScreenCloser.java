@@ -145,8 +145,16 @@ public final class JumpScreenCloser {
      */
     public static boolean shouldBlockOpen(Object screen) {
         try {
-            if (!armed || !isForeignContainer(screen)) {
+            if (screen == null || (!armed && !ReplayGuiPolicy.containerSession())) return false;
+            // Continuous playback may never have armed the jump guard or run its resolver.
+            if (!resolve() || replayHandler() == null || !isForeignContainer(screen)) {
                 return false;
+            }
+            if (!armed) {
+                purgeWrapper(screen, "continuous playback");
+                purgeForeignWrappers(screen, "stale during playback");
+                ReplayGuiPolicy.blocked(screen);
+                return true;
             }
             long dt = System.currentTimeMillis() - armedAtMs;
             String name = screen.getClass().getName();
@@ -174,7 +182,7 @@ public final class JumpScreenCloser {
             return;
         }
         try {
-            if (!resolve()) {
+            if (!resolve() || replayHandler() == null) {
                 disarm("reflection unavailable");
                 return;
             }
@@ -337,6 +345,7 @@ public final class JumpScreenCloser {
         } catch (Throwable ignored) {
             return false;
         }
+        if (!armed) return true;
         purged++;
         if (logged++ < MAX_LOGGED) {
             System.out.println(TAG + "beta: purged the jGui wrapper of " + screen.getClass().getName()

@@ -6,11 +6,11 @@
 > 录制、回放、导出视频。
 > 基于 ReplayMod（MIT，原作者 **CrushedPixel** / **johni0702**）。
 
-**当前版本：Release 1.5** · 对应 jar：`Replaymod-2.5.2-GTNH-release1.5.jar`
+**当前版本：Release 1.6** · 对应 jar：`Replaymod-2.5.2-GTNH-release1.6.jar`
 
-**1.5 更新**：修复 1.4 引入的「无箱匠魂合成站界面透明化」回归，带箱界面行为不变（详见下方「已知限制」）。
+**1.6 更新**：修复 ReplayMod 单次按键热键失效（Controlling 取消 `KeyBinding.onTick` 致 `KeyBindingEventCallback` 不触发，含小键盘键位），并新增回放期间的界面抑制：回放中不再显示 ModularUI2（GT 机器）界面，连续播放与跳转期间也会拒绝第三方容器界面（箱子、背包、EnderIO 管道等）叠加到时间轴；正常游玩不受影响。详见下方「已知限制」与配置说明。
 
-> ⚠️ **免责声明（务必阅读）**：本补丁层的实现**主要由 AI 编码代理（DeepSeek V4.1 Pro / Flash）完成**；维护者本人不是专业程序员，未完全掌握相关计算机代码知识。因此本项目**可能存在未知缺陷、兼容性问题或数据风险**。请**自行评估风险**后使用；欢迎反馈问题，但**不保证及时修复**。
+> ⚠️ **免责声明（务必阅读）**：本补丁层的实现**主要由 AI 编码代理协作完成**（1.0–1.5 版由 DeepSeek V4.1 Pro / Flash 实现；自 2026-12-14 起由 GPT-6.3-Astra 主施工，DeepSeek 负责取证与复核）；维护者本人不是专业程序员，未完全掌握相关计算机代码知识。因此本项目**可能存在未知缺陷、兼容性问题或数据风险**。请**自行评估风险**后使用；欢迎反馈问题，但**不保证及时修复**。
 
 ---
 
@@ -25,7 +25,7 @@
 
 ## 安装
 
-1. 下载 `Replaymod-2.5.2-GTNH-release1.5.jar`，放入 GTNH 实例的 `mods/`。
+1. 下载 `Replaymod-2.5.2-GTNH-release1.6.jar`，放入 GTNH 实例的 `mods/`。
 2. 确保 `mods/` 里有以下**运行时依赖**（缺一不可）：
 
    | 依赖 | 最低版本 | 说明 |
@@ -61,7 +61,7 @@ ReplayMod 导出视频依赖 **ffmpeg**。ReplayMod 会按下面顺序查找（W
 > `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <码率> -pix_fmt yuv420p "<out.mp4>"`
 > 该命令在 ffmpeg 7/8/9 上均可用。
 
-## 已知限制（Release 1.5 接受）
+## 已知限制（Release 1.6 接受）
 
 - **回放期间的 JourneyMap NPE 刷屏已在 1.2 修复**：以前每次维度切换都会打一组
   `Couldn't get service name: java.lang.NullPointerException ... getRealmsServerName()`，现在不再出现
@@ -74,11 +74,14 @@ ReplayMod 导出视频依赖 **ffmpeg**。ReplayMod 会按下面顺序查找（W
   箱子等，以前它们会留在屏幕上盖住时间轴、要逐个按 ESC 关。1.3 起跳转会武装一个守卫：在 `Minecraft#displayGuiScreen` 上
   直接拒绝这些 `GuiContainer` 界面的显示，并清掉 jGui 包装层遗留的绘制残留；守卫在「回放时间越过跳转点 +5 秒」或 60 秒
   上限时解除。聊天框、ESC 菜单、ReplayMod 自己的界面一律不受影响。
-- **正常播放（非跳转）时其它 mod 的界面仍会盖住时间轴**：星系图 / GT 机器界面 / NEI / AE2·GT 输入输出总线等仍绘制在
-  时间轴之上，GC 的 HUD 警告同理——这是绘制层级问题，1.3 只处理「跳转后」的场景。
+- **回放中其它 mod 的容器界面不再显示（1.6 新增）**：回放期间（含连续播放、暂停、8x、跳转与导出）不会显示 GT 机器（ModularUI2）、
+  箱子、背包、EnderIO 管道等第三方容器界面，时间轴不会再被它们盖住；ReplayMod 自身界面、聊天框与 ESC 菜单不受影响，
+  正常游戏行为不变。可在 `config/replaycompat.cfg` 中把 `suppressModularUiGuis`（MUI 数据包）与
+  `suppressReplayContainerGuis`（容器界面）设为 `false` 回退。
 - **超长回跳可能内存不足**：回跳会让 ReplayMod 重建世界并从录像开头重放（`doJump` 的重发循环还可能把目标一路推到录像
   结尾，实测一次 75 分钟录像被整段重放、耗时 37 秒）。5 GB 堆会 OOM；建议 **6–16 GB** 堆，并在长回跳前重启客户端。
-- **被拒的 GT 机器界面（ModularUI2）可能刷一条聊天提示**（`ModularUI: Failed to resize sub tree ...`）与日志 NPE，仅观感问题。
+- **回放中被抑制的 GT 机器界面（ModularUI2）自 1.6 起在构造前拦截**，通常不再出现 `ModularUI: Failed to resize sub tree ...`
+  聊天提示或日志 NPE；若把 `suppressModularUiGuis` 设为 `false` 仍可能出现。
 - **中途开始录制的录像可能缺地形 / 缺玩家条目**：ReplayMod 只在区块/玩家首次到达时记录。
   *建议*：开启 ReplayMod 的 **自动开始录制（AUTO_START_RECORDING）**，从进世界就开始录。
 - **回放里「人消失」通常是相机视角问题**（相机贴在第一人称/旁观者身上），不是实体丢失；用自由相机查看。
@@ -88,7 +91,8 @@ ReplayMod 导出视频依赖 **ffmpeg**。ReplayMod 会按下面顺序查找（W
   根因是拆分时 ReplayMod 的 ReplayStudio 把世界快照按**原版 1.7.10** 的包格式重写，而 GTNH 的 ChunkAPI / EndlessIDs 扩展了区块包格式，客户端解析失败后把这些包丢弃。
   我们另有一个实验性的离线修补方案（未随本仓库发布）：从 `raw\` 原始录像搬运地形包（原字节、不解码），插在后段 `S01 JoinGame` 之后，**尚未实机验证**。1.5 起在编辑器中「插入分割」后点「应用」会先弹确认窗口（继续拆分 / 取消 / 备份后继续，可勾选不再提示）。
   *建议*：拆分后不要期待后段 0 秒就有地形；或暂时不拆分，等修补器验证完。
-- **拆分后的后段可能堆叠之前打开的容器界面（2026-12-06 新增）**：快照会把切点之前打开的 ModularUI2 界面状态（约 1.8 万个包）在 0 秒重放，界面会叠在一起，且缺少完整容器数据；按 ESC 逐个关闭即可，不影响录像本身。
+- **拆分后的后段可能堆叠之前打开的容器界面（2026-12-06 新增，1.6 已被界面抑制覆盖）**：快照会把切点之前打开的 ModularUI2 界面状态（约 1.8 万个包）在 0 秒重放；1.6 起回放期间容器界面与 MUI2 OpenGui 均被抑制，该堆叠不再出现（后段缺地形问题仍未修复）。不影响录像本身。
+- **回放热键（1.6 修复）**：GTNH 中 Controlling 会取消 `KeyBinding.onTick`，导致 ReplayMod 的 `KeyBindingEventCallback` 不触发、单次按键类热键（小键盘与非冲突键位）失效。1.6 增加每 tick 补偿与焦点保护后已恢复正常；红框冲突键位不做修改。可用 `enableReplayKeyEventFallback=false` 关闭补偿。
 - **回放中打开匠魂制造站界面会崩溃（2026-12-06 修复，1.5 修正 1.4 的无箱回归）**：回放里缺少容器簿记，`CraftingStationGui.drawChest` 对空 `ChestLayout` 无保护，直接 NPE 崩溃；属上游 TConstruct 缺陷。**1.4 起本补丁在客户端渲染入口加了防御守卫**；但 1.4 的守卫在「制造站没有相邻箱子」（此时布局本就合法地为空）时也会取消背景绘制，导致界面透明。**1.5 起守卫先判断是否有箱子：无箱直接交还原逻辑；仅「有箱但布局缺失」才重建、仍缺失则跳过背景绘制**，带箱界面与 1.4 一致。*建议*：使用 1.5 及以上版本。
 
 ## 构建（可选，从源码复现 jar）

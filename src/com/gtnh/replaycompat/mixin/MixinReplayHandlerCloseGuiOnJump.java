@@ -1,6 +1,7 @@
 package com.gtnh.replaycompat.mixin;
 
 import com.gtnh.replaycompat.util.JumpScreenCloser;
+import com.gtnh.replaycompat.util.ReplayGuiPolicy;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,6 +28,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(targets = "com.replaymod.replay.ReplayHandler", remap = false)
 public abstract class MixinReplayHandlerCloseGuiOnJump {
+
+    // Load settings once per new replay, never on a packet, tick or timeline jump.
+    @Inject(method = "<init>", at = @At("RETURN"), remap = false, require = 0)
+    private void replaycompat$prepareMuiPolicy(CallbackInfo ci) {
+        try {
+            ReplayGuiPolicy.prepare(this);
+        } catch (Throwable ignored) {
+            // A missing policy must not prevent opening a replay.
+        }
+    }
 
     @Inject(method = "doJump", at = @At("HEAD"), remap = false, require = 0)
     private void replaycompat$closeGuiOnJump(int targetTime, boolean retainCameraPosition, CallbackInfo ci) {

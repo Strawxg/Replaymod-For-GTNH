@@ -96,6 +96,7 @@ public final class ReplayKeyBridge {
             return; // our own lock key
         }
         if ("PRESSED".equals(action)) {
+            if (!ReplayKeyEventPoller.allowBridgePress()) return;
             methodSetKeyBindState.invoke(null, key, Boolean.TRUE);
             methodOnTick.invoke(null, key); // ReplayMod polls isPressed(), which needs pressTime
         } else if ("RELEASED".equals(action)) {
