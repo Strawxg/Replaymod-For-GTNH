@@ -63,6 +63,15 @@ This patch was tested with **ffmpeg 9.1 full_build**.
 > `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <bitrate> -pix_fmt yuv420p "<out.mp4>"`
 > It works on ffmpeg 7/8/9.
 
+## Shader compatibility warning (lighting mode)
+
+ReplayMod's lighting mode (FullBrightness) only sets the vanilla `gammaSetting` (1000 in Gamma mode) or applies a night-vision effect, which affects the vanilla lightmap texture. With shaders enabled, lighting is computed by the shader pack itself, so whether the mode works depends on the pack:
+
+- **Verified working**: Complementary Unbound r5.10 (explicitly treats `screenBrightness > 1.0` as fullbright).
+- **Verified incompatible**: BSL v10.1.8 and Steadfast 0.9.0 — they compute brightness from raw lightmap coordinates and do not read/honor `screenBrightness > 1`, so dark areas stay dark when lighting mode is on during a replay (even darker with real-darkness mods such as Darkerer). Other shader packs without fullbright support may have the same issue.
+- This is a compatibility limitation between the shader pack and ReplayMod's lighting mode, **not a ReplayMod or patch defect**. Disable shaders or switch to a compatible pack to restore lighting mode. Shader-enabled video exports are affected the same way (the export records what is rendered).
+- Whether to detect and warn about (or temporarily disable) incompatible packs while lighting mode is on is left for later review.
+
 ## Known limitations (accepted for Release 1.6)
 
 - **JourneyMap's replay-time NPE flood is fixed in 1.2** — previously every dimension change logged a

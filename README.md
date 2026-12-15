@@ -61,6 +61,15 @@ ReplayMod 导出视频依赖 **ffmpeg**。ReplayMod 会按下面顺序查找（W
 > `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <码率> -pix_fmt yuv420p "<out.mp4>"`
 > 该命令在 ffmpeg 7/8/9 上均可用。
 
+## 光影（Shaders）与照明模式兼容性警告
+
+ReplayMod 的照明模式（FullBrightness）只修改原版 `gammaSetting`（Gamma 模式设为 1000）或附加夜视效果，影响的是原版光照贴图；启用光影后光照由光影包自行计算，是否生效取决于光影包是否兼容：
+
+- **已实测正常**：Complementary Unbound r5.10（显式把 `screenBrightness > 1.0` 当作 fullbright 处理）。
+- **已实测不兼容**：BSL v10.1.8、Steadfast 0.9.0 —— 光影包按原始光照贴图坐标自行计算亮度，不读取/不认可 `screenBrightness > 1`，因此回放中开启照明模式后黑暗区域仍看不清（配合真实黑暗类模组如 Darkerer 会更黑）。其它未做 fullbright 兼容的光影包也可能存在同样问题。
+- 这属于光影包与 ReplayMod 照明模式的兼容性问题，**不是 ReplayMod 或本补丁的缺陷**；关闭光影或换用兼容光影即可恢复。该问题同样会影响启用光影时的视频导出画面（导出所见即当前渲染结果）。
+- 是否在开启照明模式时检测并提示或临时关闭不兼容光影，留待后续评估。
+
 ## 已知限制（Release 1.6 接受）
 
 - **回放期间的 JourneyMap NPE 刷屏已在 1.2 修复**：以前每次维度切换都会打一组

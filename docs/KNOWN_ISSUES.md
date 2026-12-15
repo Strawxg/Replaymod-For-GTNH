@@ -73,6 +73,17 @@ Last updated for the **release1.6** build (replay GUI suppression + ReplayMod ho
   is **fixed in 1.2**: JourneyMap is handed a stable world name while a replay is open.
 * Close to a character in a replay, the near field can look **dark** until the camera moves away
   (upstream renderer behaviour).
+* **Shader packs and ReplayMod's lighting mode (FullBrightness).** Lighting mode only sets the
+  vanilla gamma (`GameSettings.gammaSetting` = 1000), which affects the vanilla lightmap texture
+  produced by `EntityRenderer.updateLightmap`. With shaders enabled, lighting is computed by the
+  shader pack from raw lightmap coordinates, so support depends on the pack: **Complementary
+  Unbound r5.10 works** (it explicitly treats `screenBrightness > 1` as fullbright), while
+  **BSL v10.1.8 and Steadfast 0.9.0 do not honor it**, leaving dark areas dark during replay
+  playback (worse with real-darkness mods such as Darkerer, which removes the vanilla light floor).
+  Other shader packs without fullbright support may behave the same. This is a shader-pack
+  compatibility limitation, **not a ReplayMod or patch defect**; disable shaders or switch to a
+  compatible pack. Shader-enabled video export shows the same result. A workaround (warning or
+  temporarily disabling incompatible packs while lighting mode is on) is deferred for later review.
 
 ### Replay splitting (2026-12-06)
 

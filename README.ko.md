@@ -60,6 +60,15 @@ ReplayMod의 영상 내보내기는 **ffmpeg** 에 의존합니다. Windows에�
 > `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <비트레이트> -pix_fmt yuv420p "<out.mp4>"`
 > 이 명령은 ffmpeg 7/8/9 에서 동작합니다.
 
+## 셰이더 호환성 경고(조명 모드)
+
+ReplayMod의 조명 모드(FullBrightness)는 바닐라 `gammaSetting`을 변경(Gamma 모드에서 1000)하거나 야시 효과를 부여할 뿐이며, 원본 lightmap 텍스처에만 영향을 줍니다. 셰이더를 켜면 조명은 셰이더 팩이 계산하므로, 모드가 동작하는지는 팩의 호환성에 달려 있습니다:
+
+- **확인된 정상 동작**: Complementary Unbound r5.10(`screenBrightness > 1.0`을 fullbright로 명시적으로 처리).
+- **확인된 비호환**: BSL v10.1.8, Steadfast 0.9.0 — 원본 lightmap 좌표로 밝기를 직접 계산하며 `screenBrightness > 1`을 읽지도 인정하지도 않으므로, 리플레이 중 조명 모드를 켜도 어두운 영역이 보이지 않습니다(Darkerer 같은 실제 어둠 모드와 함께 쓰면 더 어둡습니다). fullbright 호환이 없는 다른 셰이더 팩에서도 같은 문제가 생길 수 있습니다.
+- 이는 셰이더 팩과 ReplayMod 조명 모드 사이의 호환성 문제이며, **ReplayMod나 이 패치의 결함이 아닙니다**. 셰이더를 끄거나 호환되는 팩으로 바꾸면 조명 모드가 복구됩니다. 셰이더를 켠 상태의 영상 내보내기에도 같은 영향을 줍니다(내보내기는 현재 렌더링되는 화면을 그대로 기록).
+- 조명 모드 활성화 시 비호환 팩을 감지해 경고하거나 일시적으로 비활성화하는 호환 처리는 추후 검토 과제로 남겨 둡니다.
+
 ## 알려진 제한(Release 1.6 허용)
 
 - **리플레이 중 JourneyMap의 NPE 반복 출력은 1.2에서 수정됨**: 이전에는 차원을 전환할 때마다
