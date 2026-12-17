@@ -5,7 +5,7 @@ an adaptation of a mod whose 1.7.10 branch was abandoned upstream in 2021 — se
 broken, and a few things that *look* broken are actually by design (of ReplayMod, of GTNH, or of
 1.7.10 itself). This page is the honest list.
 
-Last updated for the **release1.6** build (replay GUI suppression + ReplayMod hotkey fix), plus the 2026-12-06 split-replay findings.
+Updated for **release1.7** (terrain snapshots, legacy segment recovery and FML OpenGui protection).
 
 ---
 
@@ -85,22 +85,23 @@ Last updated for the **release1.6** build (replay GUI suppression + ReplayMod ho
   compatible pack. Shader-enabled video export shows the same result. A workaround (warning or
   temporarily disabling incompatible packs while lighting mode is on) is deferred for later review.
 
-### Replay splitting (2026-12-06)
+### Replay splitting (2026-12-17)
 
-* **The second half of a split replay can show no terrain.** Splitting a recording in the replay center
-  makes ReplayMod's ReplayStudio rewrite the world snapshot in **vanilla 1.7.10** packet layouts;
-  GTNH's ChunkAPI / EndlessIDs extend those chunk packets, so the client fails to parse them and drops
-  them. The `_1` half then starts with no usable chunks around the player (night sky, no ground), while
-  `_0` is fine because it begins with the original recorded bytes. An **experimental offline repairer**
-  (Alpha line, not shipped with this repository) copies raw terrain packets (S21/S26/S23, never decoded)
-  from the original recording in `raw\` and inserts them right after `S01 JoinGame`. It is **not
-  verified in-game yet**. Workaround: avoid splitting for now, or expect the second half to be empty. Since 1.5 the editor shows a confirmation dialog when the split is applied (continue / cancel / back up first); it only appears when a split marker is present and stores a don't-show-again flag in `config/replaycompat.cfg`.
+* **New splits and stop/restart recordings** preserve GTNH terrain packets (S21/S22/S23/S26)
+  instead of rewriting them in vanilla format. This can increase file size and memory use.
+  A dimension change inside a cut may abort processing if the starting dimension is unknown.
+  Keep the original in `raw/`. The split dialog still offers a backup and a don't-show-again option.
+* **Older segments with missing terrain:** open a standard `_1` or later segment in the editor
+  and use the terrain recovery button. A uniquely matching original in `raw/` is required.
+  Recovery writes a separate `-recovered.mcpr` without overwriting files. It cannot reconstruct
+  missing raw data or repair an arbitrary cut in the middle of a recording.
 * **The second half may stack the container screens that were open at the split point (covered by the
   1.6 GUI suppression).** The snapshot replays the ModularUI2 screen state from before the cut at t=0
   (about 18.6k packets in one recording), without the vanilla open-window/slot bookkeeping (this pack
   sends no `S2D`/`S2E` packets at all). Since 1.6 container screens and ModularUI2 OpenGui packets are
-  suppressed during replay, so the stacking no longer appears; the missing-terrain issue above is still
-  unfixed. Optional future fix: filter the t=0 ModularUI2 packets in the split repairer.
+  suppressed during replay. In 1.7, FML OpenGui is also blocked before constructing containers
+  during an active replay, independently of GUI display settings. This prevents a missing block
+  entity from terminating playback during snapshot loading.
 * **Opening a Tinkers' Construct Crafting Station screen during a replay crashes the client.**
   `CraftingStationGui.drawChest` dereferences a null `ChestLayout` (`CraftingStationGui.java:546`)
   because the replay lacks the container bookkeeping:

@@ -1,6 +1,7 @@
 package com.gtnh.replaycompat.mixin;
 
 import com.gtnh.replaycompat.util.NullWorldGuard;
+import com.gtnh.replaycompat.util.ReplayGuiPolicy;
 
 import cpw.mods.fml.common.network.internal.FMLMessage;
 import io.netty.channel.ChannelHandlerContext;
@@ -11,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Drops an "open this GUI" packet that arrives before the client world exists (HANDOVER 12.66, v89).
+ * Drops FML OpenGui before a world exists (HANDOVER 12.66) or during replay playback.
  *
  * <h3>The crash this prevents</h3>
  *
@@ -43,20 +44,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * ({@code yz}, {@code ahb}) and therefore cannot be named in source - this target is writable directly.
  *
  * <p>Cancelling while {@code Minecraft.theWorld == null} only suppresses a GUI that could not be built
- * correctly anyway; the player is still on the connecting/loading screen. Once the world exists nothing
- * changes.
+ * correctly anyway. With a world, cancel only for the current replay: recorded OpenGui requests can
+ * target missing tiles (e.g. GuiBarrel) and abort the connection before a screen is even displayed.
  */
 @Mixin(targets = "cpw.mods.fml.common.network.internal.OpenGuiHandler")
 public abstract class MixinOpenGuiHandlerConnectingGuard {
 
     @Inject(method = "channelRead0", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
-    private void replaycompat$skipGuiBeforeWorld(ChannelHandlerContext ctx, FMLMessage.OpenGui msg,
+    private void replaycompat$guardOpenGui(ChannelHandlerContext ctx, FMLMessage.OpenGui msg,
             CallbackInfo ci) {
         try {
             if (NullWorldGuard.clientWorldMissing()) {
                 NullWorldGuard.logOnce("join/connect: dropped an OpenGui packet that arrived before the"
                         + " client world existed - this is the packet that made Thaumcraft's Focal"
                         + " Manipulator container crash the handshake (HANDOVER 12.66)");
+                ci.cancel();
+            } else if (ReplayGuiPolicy.shouldBlockFmlOpenGui()) {
                 ci.cancel();
             }
         } catch (Throwable ignored) {

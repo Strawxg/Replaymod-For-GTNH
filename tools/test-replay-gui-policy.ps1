@@ -9,7 +9,7 @@ $out = Join-Path $root ('__tmp\mui-policy-' + [guid]::NewGuid().ToString('N'))
 New-Item -Type Directory -Path "$out\config" -Force | Out-Null
 Write-Host "Isolated test output: $out"
 $names = (Get-Content -Raw "$repo\overlay\mixins.replaycompat.json" | ConvertFrom-Json).client
-foreach ($name in 'MixinReplayHandlerCloseGuiOnJump','MixinOpenGuiPacketReplaySuppress','MixinReopenGuiPacketReplaySuppress') {
+foreach ($name in 'MixinReplayHandlerCloseGuiOnJump','MixinOpenGuiPacketReplaySuppress','MixinReopenGuiPacketReplaySuppress','MixinOpenGuiHandlerConnectingGuard') {
     if (@($names | Where-Object { $_ -ceq $name }).Count -ne 1) { throw "Registration: $name" }
 }
 @'
@@ -18,7 +18,8 @@ public class Minecraft {
     public Object field_71441_e = new Object(), field_71462_r;
     public void func_147108_a(net.minecraft.client.gui.GuiScreen screen) { field_71462_r = screen; }
     public java.io.File field_71412_D = new java.io.File(System.getProperty("test.dir"));
-    public static Minecraft func_71410_x() { return new Minecraft(); }
+    private static final Minecraft INSTANCE = new Minecraft();
+    public static Minecraft func_71410_x() { return INSTANCE; }
 }
 '@ | Set-Content -Encoding ascii "$out\Minecraft.java"
 @'
@@ -220,6 +221,34 @@ import java.lang.reflect.Method;
 import java.nio.file.*;
 import java.util.*;
 public class Probe {
+    static final Object guard = new MixinOpenGuiHandlerConnectingGuard() {};
+    static void fml(boolean expected) throws Exception {
+        Method m = MixinOpenGuiHandlerConnectingGuard.class.getDeclaredMethod("replaycompat$guardOpenGui",
+            io.netty.channel.ChannelHandlerContext.class, cpw.mods.fml.common.network.internal.FMLMessage.OpenGui.class,
+            CallbackInfo.class);
+        m.setAccessible(true);
+        CallbackInfo cb = new CallbackInfo("channelRead0", true);
+        m.invoke(guard, null, null, cb);
+        if (cb.isCancelled()!=expected) throw new AssertionError("FML OpenGui cancellation="+expected);
+    }
+    static void fmlLifecycle(Path file, ReplayModReplay r) throws Exception {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.func_71410_x();
+        mc.field_71441_e=null; fml(true);
+        mc.field_71441_e=new Object(); fml(false);
+        for (int mask=0;mask<8;mask++) {
+            Files.write(file,Arrays.asList("enableReplayKeyEventFallback="+((mask&1)!=0),
+                "suppressReplayContainerGuis="+((mask&2)!=0),"suppressModularUiGuis="+((mask&4)!=0)));
+            Object session=prepare(); fml(false);
+            r.current=session; fml(true); fml(true);
+            r.current=new Object(); fml(false);
+            r.current=null; fml(false);
+        }
+        r.current=prepare(); r.fail=true; fml(false);
+        r.fail=false; fml(false);
+        r.current=prepare(); fml(true);
+        r.current=null; fml(false);
+        System.out.println("PASS: FML OpenGui connect, normal world, 8 configurations, identity, exit, lookup failure and recovery");
+    }
     static final Object open = new MixinOpenGuiPacketReplaySuppress() {};
     static final Object reopen = new MixinReopenGuiPacketReplaySuppress() {};
     static final Object[] packets = {open, reopen};
@@ -245,6 +274,7 @@ public class Probe {
     }
     public static void main(String[] args) throws Exception {
         Path file = Paths.get(System.getProperty("test.dir"), "config", "replaycompat.cfg");
+        fml(false);
         check(false);
         Object first = prepare();
         check(false);
@@ -266,15 +296,18 @@ public class Probe {
         r.current = prepare(); check(true);
         r.current = null; check(false);
         com.gtnh.replaycompat.util.InputProbe.run(file,r);
+        fmlLifecycle(file,r);
         System.out.println("PASS: both hooks, null reply, lifecycle, config preservation, fail-open, recovery");
     }
 }
 '@ | Set-Content -Encoding ascii "$out\Probe.java"
 $files = @("$src\util\NullWorldGuard.java", "$src\util\SplitWarning.java", "$src\util\ReplayGuiPolicy.java", "$src\util\JumpScreenCloser.java",
+    "$src\mixin\MixinOpenGuiHandlerConnectingGuard.java",
     "$src\mixin\MixinReplayHandlerCloseGuiOnJump.java", "$src\mixin\MixinOpenGuiPacketReplaySuppress.java",
     "$src\mixin\MixinReopenGuiPacketReplaySuppress.java", "$src\util\ReplayKeyEventPoller.java",
     "$src\util\ReplayKeyBridge.java") + (Get-ChildItem "$out\*.java").FullName
-& "$jdk\javac.exe" -proc:none -encoding UTF-8 -cp "$jar;$root\rfg-devjar\build\rfg\recompiled_minecraft-1.7.10.jar" -d $out @files
+$cp = "$jar;$root\rfg-devjar\build\rfg\recompiled_minecraft-1.7.10.jar;$repo\libs\netty-all-4.0.10.Final.jar"
+& "$jdk\javac.exe" -proc:none -encoding UTF-8 -cp $cp -d $out @files
 if ($LASTEXITCODE) { throw 'Probe compilation failed' }
-& "$jdk\java.exe" "-Dtest.dir=$out" -cp "$out;$jar" Probe
+& "$jdk\java.exe" "-Dtest.dir=$out" -cp "$out;$cp" Probe
 if ($LASTEXITCODE) { throw 'Probe failed' }

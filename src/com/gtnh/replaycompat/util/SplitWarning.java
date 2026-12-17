@@ -46,12 +46,12 @@ public final class SplitWarning {
     private static final String KEY_DONT_SHOW = "splitWarning.dontShowAgain";
 
     private static final String[] ZH_LINES = {
-            "在GTNH中，区块包格式已被修改，而回放世界在建立时使用的是原版格式的区块包。",
-            "拆分回放后，除第一段外的其余分段会丢失区块包，其中的地形可能无法正常加载。是否继续拆分？"
+            "拆分时会为后续分段保留 GTNH 地形数据，文件可能变大。",
+            "请保留 raw 目录中的原始录像，以便需要时恢复地形。是否继续拆分？"
     };
     private static final String[] EN_LINES = {
-            "GTNH changes the chunk packet format, while replay worlds are built from chunk packets in the vanilla format.",
-            "After splitting, every segment except the first loses its chunk packets, so its terrain may fail to load. Continue splitting?"
+            "Splitting preserves GTNH terrain in later segments and may increase file sizes.",
+            "Keep the original recording in raw for terrain recovery. Continue splitting?"
     };
 
     private static boolean minecraftResolved;

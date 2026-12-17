@@ -12,15 +12,14 @@ import org.spongepowered.asm.mixin.Shadow;
 
 import com.gtnh.replaycompat.util.SplitWarning;
 import com.gtnh.replaycompat.util.SplitWarningPopup;
+import com.gtnh.replaycompat.util.RecoveryPopup;
 import com.replaymod.editor.gui.GuiEditReplay;
 
 /**
  * Warns before the replay editor applies a marker-based split (added 2026-12-12, release1.5).
  *
- * <p>In GTNH the chunk packet format is extended by ChunkAPI, but ReplayMod rebuilds each split
- * segment from a snapshot written in the ORIGINAL format at the split time. The later segment then
- * lacks chunk packets for everything that was not re-sent after the split and opens into an empty
- * world (see the 2026-12-06 split repair). The warning offers: continue, cancel, or make a
+ * <p>New snapshots preserve GTNH terrain. Older segments may still need the original recording
+ * for recovery. The warning offers: continue, cancel, or make a
  * pre-split backup copy first, and remembers "don't show again".
  *
  * <p>Hook choice: {@code apply()} HEAD, but the dialog only appears when the marker list actually
@@ -46,6 +45,11 @@ public abstract class MixinGuiEditReplaySplitWarning {
 
     private boolean replaycompat$bypass;
     private boolean replaycompat$waiting;
+
+    @Inject(method = "<init>", at = @At("RETURN"), remap = false)
+    private void replaycompat$offerRecovery(CallbackInfo ci) {
+        RecoveryPopup.attach((GuiEditReplay) (Object) this, inputPath);
+    }
 
     @Inject(method = "apply", at = @At("HEAD"), cancellable = true, remap = false)
     private void replaycompat$warnOnSplit(CallbackInfo ci) {

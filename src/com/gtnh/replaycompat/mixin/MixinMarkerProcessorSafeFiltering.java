@@ -1,5 +1,6 @@
 package com.gtnh.replaycompat.mixin;
 
+import com.gtnh.replaycompat.util.TerrainSnapshotFilter;
 import com.replaymod.replaystudio.PacketData;
 import com.replaymod.replaystudio.filter.SquashFilter;
 import com.replaymod.replaystudio.stream.PacketStream;
@@ -38,14 +39,26 @@ public abstract class MixinMarkerProcessorSafeFiltering {
     private static final String TAG = "[replaycompat] ";
     private static int logged;
 
+    // Both allocations in 2.5.2: running history and a fresh cut window. The wrapper
+    // owns copy/onEnd too: no independent output hook can silently go missing.
+    @Redirect(method = "apply", at = @At(value = "NEW",
+            target = "()Lcom/replaymod/replaystudio/filter/SquashFilter;"), remap = false, require = 0, expect = 2)
+    private static SquashFilter replaycompat$newSnapshot() {
+        return new TerrainSnapshotFilter();
+    }
+
     @Redirect(method = "apply",
             at = @At(value = "INVOKE",
                     target = "Lcom/replaymod/replaystudio/filter/SquashFilter;onPacket(Lcom/replaymod/replaystudio/stream/PacketStream;Lcom/replaymod/replaystudio/PacketData;)Z"),
             remap = false, require = 0)
-    private static boolean replaycompat$safeOnPacket(SquashFilter filter, PacketStream stream, PacketData data) {
+    private static boolean replaycompat$safeOnPacket(SquashFilter filter, PacketStream stream, PacketData data)
+            throws java.io.IOException {
+        if (!(filter instanceof TerrainSnapshotFilter)) {
+            throw new java.io.IOException("[replaycompat] missing terrain snapshot hook; preserve raw recording");
+        }
         try {
             return filter.onPacket(stream, data);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             replaycompat$log(t);
             return false;
         }

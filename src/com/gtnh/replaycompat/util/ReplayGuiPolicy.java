@@ -12,7 +12,7 @@ public final class ReplayGuiPolicy {
     private static volatile Field instance;
     private static volatile Method getHandler;
     private static WeakReference<Object> prepared;
-    private static boolean logged;
+    private static boolean logged, fmlOpenLogged;
     private static boolean mui, containers, keys, containerLogged;
 
     private ReplayGuiPolicy() {
@@ -22,6 +22,7 @@ public final class ReplayGuiPolicy {
     public static synchronized void prepare(Object handler) {
         prepared = null;
         logged = false;
+        fmlOpenLogged = false;
         containerLogged = false;
         Properties config = new Properties();
         try {
@@ -58,6 +59,16 @@ public final class ReplayGuiPolicy {
         if (!logged) {
             logged = true;
             System.out.println(TAG + "active (first=" + packet + ")");
+        }
+        return true;
+    }
+
+    /** A stale tile can crash the GUI constructor before screen suppression runs. Not a display option. */
+    public static synchronized boolean shouldBlockFmlOpenGui() {
+        if (current() == null) return false;
+        if (!fmlOpenLogged) {
+            fmlOpenLogged = true;
+            System.out.println("[replaycompat] blocked replay FML OpenGui before container construction");
         }
         return true;
     }
