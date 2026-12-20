@@ -6,9 +6,9 @@
 > 录制、回放、导出视频。
 > 基于 ReplayMod（MIT，原作者 **CrushedPixel** / **johni0702**）。
 
-**当前版本：Release 1.7** · 对应 jar：`Replaymod-2.5.2-GTNH-release1.7.jar`（`10,927,864` 字节，`SHA-256 B4EAF00F19DBADABE0AF250CCE70410A0E32495AB76A04CABD1BCD9BB09F51BE`）
+**当前版本：Release 1.8** · 对应 jar：`Replaymod-2.5.2-GTNH-release1.8.jar`（`10,929,151` 字节，`SHA-256 5DD9B5CC1E32759799446FFD7696AE7F21D6F84FE97A95B8224757C4AE16DCAD`）
 
-**1.7 更新**：三项改动。① **回放中的 FML OpenGui 前置保护**：部分旧已拆分录像（及由它们恢复的副本）在回放开场时，FML 通道会送来打开模组容器的 OpenGui 包（例如储物桶），而录像缺少对应方块实体数据，容器构造抛空指针，被 FML 当作致命错误终止连接，导致玩家实体不生成、材质变品红黑格、按 B 的玩家列表为空；1.7 在回放处理器激活时于 `OpenGuiHandler` 入口直接取消 FML OpenGui，不再构造该界面（独立于界面抑制开关，非回放状态一律放行）。② **A+ 地形快照**：新拆分与停止后重新开始录制时，切点快照保留 GTNH 地形包（S21/S22/S23/S26）原样，不再按原版格式重写，后段地形完整；文件与内存占用会增大，请保留 `raw/`。③ **B 旧分段恢复**：编辑界面选中标准 `_1` 或更后的分段，点击「从 raw 恢复旧分段地形（另存副本）」，从 `raw/` 唯一匹配的原件恢复缺失地形，另存 `-recovered.mcpr` 副本，不覆盖原件。1.6 的热键修复与界面抑制（`suppressModularUiGuis` / `suppressReplayContainerGuis` / `enableReplayKeyEventFallback`）保持不变。详见下方「已知限制」。
+**1.8 更新**：单问题修复版，仅一项改动——**自由摄像机在光影下不再投出玩家形阴影**。此前在回放中使用自由摄像机（悬空或移动，1.0x 与 8.0x 均可复现）时，地面或物体上会出现一个随相机移动的玩家轮廓阴影，严重影响导出视频质量。根因：回放时本地玩家 `Minecraft.thePlayer` 是 ReplayMod 合成的 `CameraEntity`（上游用 `shouldRenderInPass(int)=false` 表示它不应被当作实体绘制），但 Angelica/Iris 的阴影通道 `ShadowRenderer` 不检查该标志，而回放的 GameType 是 ADVENTURE，于是相机被当作普通玩家模型画进 shadow map（SteadFast 0.9.0 的两种实体阴影配置都会触发）。1.8 在 `RenderManager` 的实体分发入口仅当实体是 `CameraEntity` 时提前返回 `false`，跳过合成相机本体；被录制玩家、观战对象与其它实体的渲染和阴影保持原样，不改光影设置、不需要关闭玩家阴影、不改 GameType、相机控制或录像数据。首次拦截会写一行 `[replaycompat] A3-M skipped CameraEntity before RenderManager dispatch; caller=…`（仅一次，不会刷屏）。**1.7 的三项功能全部保留**：① FML OpenGui 前置保护；② A+ 地形快照（新拆分与停止→重新开始录制时保留后段地形）；③ B 旧分段恢复（从 `raw/` 恢复并另存 `-recovered.mcpr` 副本）。1.6 的热键修复与界面抑制（`suppressModularUiGuis` / `suppressReplayContainerGuis` / `enableReplayKeyEventFallback`）保持不变。详见下方「已知限制」。
 
 > ⚠️ **免责声明（务必阅读）**：本补丁层的实现**主要由 AI 编码代理协作完成**（1.0–1.5 版由 DeepSeek V4.1 Pro / Flash 实现；自 2026-12-14 起由 GPT-6.3-Astra 主施工，DeepSeek 负责取证与复核）；维护者本人不是专业程序员，未完全掌握相关计算机代码知识。因此本项目**可能存在未知缺陷、兼容性问题或数据风险**。请**自行评估风险**后使用；欢迎反馈问题，但**不保证及时修复**。
 
@@ -25,7 +25,7 @@
 
 ## 安装
 
-1. 下载 `Replaymod-2.5.2-GTNH-release1.7.jar`，放入 GTNH 实例的 `mods/`。
+1. 下载 `Replaymod-2.5.2-GTNH-release1.8.jar`，放入 GTNH 实例的 `mods/`。
 2. 确保 `mods/` 里有以下**运行时依赖**（缺一不可）：
 
    | 依赖 | 最低版本 | 说明 |
@@ -70,7 +70,9 @@ ReplayMod 的照明模式（FullBrightness）只修改原版 `gammaSetting`（Ga
 - 这属于光影包与 ReplayMod 照明模式的兼容性问题，**不是 ReplayMod 或本补丁的缺陷**；关闭光影或换用兼容光影即可恢复。该问题同样会影响启用光影时的视频导出画面（导出所见即当前渲染结果）。
 - 是否在开启照明模式时检测并提示或临时关闭不兼容光影，留待后续评估。
 
-## 已知限制（Release 1.7 接受）
+**自由摄像机的玩家形阴影（1.8 已修复，A3-M）**：与上述照明模式兼容性问题无关。1.8 起回放合成的 `CameraEntity` 在 `RenderManager` 实体分发入口被跳过，不再进入光影的 shadow map；被录制玩家、观战对象与其它实体的阴影不受影响，也不需要关闭玩家阴影。已在 GTNH 2.9.2（Angelica 2.2.46）下用 SteadFast 0.9.0 与 Complementary Unbound r5.10 实测通过；BSL 仅加载未做视觉验收，其它光影或版本未逐一验证。
+
+## 已知限制（Release 1.8 接受）
 
 - **回放期间的 JourneyMap NPE 刷屏已在 1.2 修复**：以前每次维度切换都会打一组
   `Couldn't get service name: java.lang.NullPointerException ... getRealmsServerName()`，现在不再出现

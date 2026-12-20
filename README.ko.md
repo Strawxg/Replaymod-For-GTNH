@@ -6,9 +6,9 @@
 > 녹화, 리플레이, 영상 내보내기.
 > ReplayMod(MIT, 원작자 **CrushedPixel** / **johni0702**) 기반입니다.
 
-**현재 버전: Release 1.7** · 대응 jar: `Replaymod-2.5.2-GTNH-release1.7.jar`(`10,927,864` 바이트, `SHA-256 B4EAF00F19DBADABE0AF250CCE70410A0E32495AB76A04CABD1BCD9BB09F51BE`)
+**현재 버전: Release 1.8** · 대응 jar: `Replaymod-2.5.2-GTNH-release1.8.jar`(`10,929,151` 바이트, `SHA-256 5DD9B5CC1E32759799446FFD7696AE7F21D6F84FE97A95B8224757C4AE16DCAD`)
 
-**1.7 업데이트**: 세 가지 변경이 있습니다. ① **리플레이 중 FML OpenGui 사전 가드**: 일부 오래된 분할 녹화(및 그로부터 복구한 사본)는 리플레이 시작 시점에 FML 채널을 통해 모드 컨테이너(예: 배럴)를 여는 OpenGui 패킷을 받지만, 녹화에는 해당 블록 엔티티 데이터가 없습니다. 컨테이너를 생성하다 NullPointerException이 발생하고 FML이 이를 치명적 오류로 처리해 연결을 종료하므로 플레이어 엔티티가 생성되지 않고 텍스처가 자홍/검은 체커 무늬로 바뀌며, B로 여는 플레이어 목록도 비어 있습니다. 1.7은 리플레이 핸들러가 활성 상태일 때 `OpenGuiHandler` 진입점에서 FML OpenGui를 취소해 화면을 더 이상 생성하지 않습니다(GUI 억제 설정과 무관하며, 리플레이 밖에서는 항상 허용). ② **A+ 지형 스냅샷**: 새 분할 및 중지 후 녹화 재개 시, 절단 스냅샷은 GTNH 지형 패킷(S21/S22/S23/S26)을 원본 그대로 유지하며 바닐라 형식으로 다시 쓰지 않습니다. 뒷부분의 지형이 유지됩니다. 파일 크기와 메모리 사용량이 늘어나므로 `raw/`의 원본을 보관하십시오. ③ **B 구 세그먼트 복구**: 편집 화면에서 표준 `_1` 또는 그 이후 세그먼트를 선택하고 "从 raw 恢复旧分段地形（另存副本）"(raw에서 구 세그먼트 지형 복구, 사본으로 저장)를 누르면 `raw/`에서 유일하게 일치하는 원본 녹화로 누락된 지형 패킷을 복구해 새로운 `-recovered.mcpr` 사본으로 저장합니다. 기존 파일은 덮어쓰지 않습니다. 1.6의 단축키 수정과 GUI 억제(`suppressModularUiGuis` / `suppressReplayContainerGuis` / `enableReplayKeyEventFallback`)는 그대로입니다. 자세한 내용은 아래 '알려진 제한'을 참고하십시오.
+**1.8 업데이트**: 단일 문제 수정 릴리즈로 변경은 하나입니다 — **셰이더 사용 시 프리 카메라가 더 이상 플레이어 모양 그림자를 드리우지 않습니다**. 이전에는 리플레이에서 프리 카메라를 사용하면(공중에 뜨거나 이동, 1.0x와 8.0x 모두 재현) 카메라를 따라 움직이는 플레이어 윤곽 그림자가 지면이나 물체에 나타나 내보내는 영상 품질을 크게 떨어뜨렸습니다. 원인: 리플레이 중 로컬 플레이어 `Minecraft.thePlayer`는 ReplayMod가 합성한 `CameraEntity`이며, 업스트림은 `shouldRenderInPass(int)=false`로 엔티티로 그려지지 않아야 함을 표시하지만 Angelica/Iris의 섀도 패스(`ShadowRenderer`)는 이 플래그를 확인하지 않고, 리플레이의 GameType은 ADVENTURE이므로 카메라가 일반 플레이어 모델로 shadow map에 그려졌습니다(SteadFast 0.9.0의 두 가지 엔티티 그림자 설정 모두에서 발생). 1.8은 `RenderManager` 엔티티 디스패치 진입점에서 엔티티가 `CameraEntity`일 때만 일찍 `false`를 반환해 합성 카메라 자체를 건너뜁니다. 녹화된 플레이어, 관전 대상 및 기타 엔티티의 렌더링과 그림자는 그대로입니다. 셰이더 설정은 바꾸지 않으며 플레이어 그림자를 꺼둘 필요도 없고, GameType·카메라 제어·녹화 데이터도 변경하지 않습니다. 첫 차단 시에만 `[replaycompat] A3-M skipped CameraEntity before RenderManager dispatch; caller=…` 한 줄을 기록합니다(세션당 한 번, 매 프레임이 아님). **1.7의 세 가지 기능은 모두 유지**: ① FML OpenGui 사전 가드, ② A+ 지형 스냅샷(새 분할 및 중지→녹화 재개), ③ B 구 세그먼트 복구(`raw/`에서 복원해 새 `-recovered.mcpr` 사본으로 저장). 1.6의 단축키 수정과 GUI 억제(`suppressModularUiGuis` / `suppressReplayContainerGuis` / `enableReplayKeyEventFallback`)도 그대로입니다. GTNH 2.9.2에서 SteadFast 0.9.0 및 Complementary Unbound r5.10으로 실기 확인했습니다. BSL은 로드만 했고, 내보낸 영상의 독립적인 프레임별 검사는 하지 않았습니다. 자세한 내용은 아래 '알려진 제한'을 참고하십시오.
 
 > ⚠️ **면책 조항(필독)**: 이 패치 레이어의 구현은 **주로 AI 코딩 에이전트들의 협업으로 이루어졌습니다**(1.0–1.5 버전은 DeepSeek V4.1 Pro / Flash, 2026-12-14부터는 GPT-6.3-Astra가 주 구현, DeepSeek이 조사와 검토를 담당). 관리자는 전문 프로그래머가 아니며 코드를 완전히 이해하지 못합니다. 따라서 **알 수 없는 결함, 호환성 문제 또는 데이터 위험이 존재할 수 있습니다**. **자기 책임**으로 사용하십시오. 피드백은 환영하지만 수정을 보장하지는 않습니다.
 
@@ -25,7 +25,7 @@
 
 ## 설치
 
-1. `Replaymod-2.5.2-GTNH-release1.7.jar` 를 다운로드하여 GTNH 인스턴스의 `mods/` 에 넣습니다.
+1. `Replaymod-2.5.2-GTNH-release1.8.jar` 를 다운로드하여 GTNH 인스턴스의 `mods/` 에 넣습니다.
 2. `mods/` 에 다음 **런타임 의존성**이 있는지 확인합니다(모두 필수):
 
    | 의존성 | 최소 버전 | 설명 |
@@ -68,8 +68,9 @@ ReplayMod의 조명 모드(FullBrightness)는 바닐라 `gammaSetting`을 변경
 - **확인된 비호환**: BSL v10.1.8, Steadfast 0.9.0 — 원본 lightmap 좌표로 밝기를 직접 계산하며 `screenBrightness > 1`을 읽지도 인정하지도 않으므로, 리플레이 중 조명 모드를 켜도 어두운 영역이 보이지 않습니다(Darkerer 같은 실제 어둠 모드와 함께 쓰면 더 어둡습니다). fullbright 호환이 없는 다른 셰이더 팩에서도 같은 문제가 생길 수 있습니다.
 - 이는 셰이더 팩과 ReplayMod 조명 모드 사이의 호환성 문제이며, **ReplayMod나 이 패치의 결함이 아닙니다**. 셰이더를 끄거나 호환되는 팩으로 바꾸면 조명 모드가 복구됩니다. 셰이더를 켠 상태의 영상 내보내기에도 같은 영향을 줍니다(내보내기는 현재 렌더링되는 화면을 그대로 기록).
 - 조명 모드 활성화 시 비호환 팩을 감지해 경고하거나 일시적으로 비활성화하는 호환 처리는 추후 검토 과제로 남겨 둡니다.
+- **셰이더 사용 시 프리 카메라의 플레이어 모양 그림자(1.8에서 수정, A3-M)** — 위의 조명 모드 호환성 문제와는 무관합니다. 1.8부터 리플레이가 합성한 `CameraEntity`는 `RenderManager`의 엔티티 디스패치 진입점에서 건너뛰어져 셰이더의 shadow map에 들어가지 않습니다. 녹화된 플레이어, 관전 대상 및 다른 엔티티의 그림자는 그대로입니다. GTNH 2.9.2(Angelica 2.2.46)에서 SteadFast 0.9.0 및 Complementary Unbound r5.10으로 플레이어 그림자를 끄지 않고 실기 확인했습니다. BSL은 로드만 하고 시각 검증하지 않았으며, 다른 셰이더 팩/버전은 일일이 검증하지 않았습니다.
 
-## 알려진 제한(Release 1.7 허용)
+## 알려진 제한(Release 1.8 허용)
 
 - **리플레이 중 JourneyMap의 NPE 반복 출력은 1.2에서 수정됨**: 이전에는 차원을 전환할 때마다
   `Couldn't get service name: java.lang.NullPointerException ... getRealmsServerName()` 스택 트레이스가 쌓였지만 이제는 나오지 않습니다

@@ -5,7 +5,7 @@ an adaptation of a mod whose 1.7.10 branch was abandoned upstream in 2021 — se
 broken, and a few things that *look* broken are actually by design (of ReplayMod, of GTNH, or of
 1.7.10 itself). This page is the honest list.
 
-Updated for **release1.7** (terrain snapshots, legacy segment recovery and FML OpenGui protection).
+Updated for **release1.8** (free-camera shadow filtering under shaders; terrain snapshots, legacy segment recovery and FML OpenGui protection from release1.7).
 
 ---
 
@@ -84,6 +84,26 @@ Updated for **release1.7** (terrain snapshots, legacy segment recovery and FML O
   compatibility limitation, **not a ReplayMod or patch defect**; disable shaders or switch to a
   compatible pack. Shader-enabled video export shows the same result. A workaround (warning or
   temporarily disabling incompatible packs while lighting mode is on) is deferred for later review.
+
+* **Player-shaped shadow of the free camera under shaders (fixed in 1.8, A3-M).** In GTNH 2.9.2
+  (Angelica 2.2.46 / Iris) with a shader pack enabled, the replay free camera used to cast a
+  player-outline shadow onto the ground or nearby objects; it followed the camera and was
+  reproducible at 1.0x and 8.0x. During a replay `Minecraft.thePlayer` is ReplayMod's synthetic
+  `CameraEntity` (upstream sets `shouldRenderInPass(int)=false` so it should not be drawn as an
+  entity), but Angelica/Iris's shadow pass (`ShadowRenderer.renderEntities` /
+  `renderPlayerEntity`) does not check that flag and only skips by `isSpectator()`. ReplayMod also
+  uses the ADVENTURE GameType, so the camera entity was drawn into the shadow map as a normal
+  player model (both SteadFast 0.9.0 entity-shadow configurations trigger this). Since 1.8,
+  `MixinReplayCameraNoRender` hooks the `RenderManager` entity-dispatch entry
+  (`func_147937_a` / `renderEntitySimple`, parameters `Entity` and `partialTicks`) and returns
+  `false` early only for `CameraEntity`. Recorded players, spectated players and other entities
+  keep their rendering and shadows; shader settings, GameType, camera control and recordings are
+  untouched. The first skip logs one line, `[replaycompat] A3-M skipped CameraEntity before
+  RenderManager dispatch; caller=…` (INFO, once per session). Verified in GTNH 2.9.2 with
+  SteadFast 0.9.0 (`MINISHITA_MEDIUM`) and Complementary Unbound r5.10; BSL v10.1.8 was loaded but
+  not visually verified, and other shader packs or game versions were not tested one by one. This
+  fix is separate from the lighting-mode compatibility issue above. Shipped in `release1.8`
+  (69 classes = 37 mixin + 19 util + 13 coremod/asm).
 
 ### Replay splitting (2026-12-17)
 
