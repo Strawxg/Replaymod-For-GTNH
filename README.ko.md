@@ -56,9 +56,26 @@ ReplayMod의 영상 내보내기는 **ffmpeg** 에 의존합니다. Windows에�
 (`libx264` 가 포함된 빌드 필요; essentials / full 모두 가능).
 이 패치는 **ffmpeg 9.1 full_build** 에서 내보내기를 확인했습니다.
 
-> 기본 내보내기 명령:
-> `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <비트레이트> -pix_fmt yuv420p "<out.mp4>"`
-> 이 명령은 ffmpeg 7/8/9 에서 동작합니다.
+## 동영상 내보내기 수동 가속 (선택 사항, 실험 기능)
+
+1.8은 기본적으로 CPU로 인코딩합니다. 그래픽 카드 종류와 관계없이 렌더링 설정에서 **Ctrl**을 누른 채 렌더링 시작 또는 대기열 추가 버튼을 클릭하면 진행 화면을 덜 자주 갱신합니다. 내보내는 동안 **Show Preview**를 끌 수도 있습니다. 두 방법 모두 출력 프레임 속도를 유지합니다.
+
+**NVIDIA NVENC**로 CPU 부하를 줄일 수 있습니다. H.264 NVENC를 지원하는 GPU와 드라이버, `h264_nvenc`가 포함된 FFmpeg가 필요합니다. 셰이더 렌더링이나 GPU에서 프레임을 읽어 오는 과정이 느리면 효과가 제한적일 수 있습니다.
+
+1. 기본 렌더러와 **MP4 - Default Quality**를 선택하고 가로와 세로를 짝수로 설정합니다. 새 파일 이름으로 몇 초만 시험해 보세요.
+2. **Command Line Settings**에서 두 입력란의 원래 값을 복사해 둡니다. **Command**는 그대로 두고 **Command Line Arguments** 전체를 아래 한 줄로 바꿉니다. `%…%` 자리표시자와 따옴표를 유지하고 프리셋을 변경하면 인수를 다시 확인하세요.
+
+```text
+-y -f rawvideo -pix_fmt bgra -s %WIDTH%x%HEIGHT% -r %FPS% -i - %FILTERS%-an -c:v h264_nvenc -preset p4 -rc vbr -cq 23 -b:v 0 -pix_fmt yuv420p "%FILENAME%"
+```
+
+**이미 안티앨리어싱을 2×로 설정한 경우에만 CUDA로 축소할 수 있습니다.** FFmpeg가 `hwupload_cuda`와 `scale_cuda`를 지원한다면 아래 한 줄로 교체하세요. ReplayMod의 기본 축소 처리를 대신해 GPU에서 가로와 세로를 각각 절반으로 줄인 뒤 NVENC로 인코딩합니다. 다른 배율에서는 출력 크기가 달라지므로 첫 번째 예시를 사용하세요. 2×는 렌더링할 픽셀 수가 네 배가 되므로 속도를 높이려고 켤 필요는 없습니다.
+
+```text
+-y -f rawvideo -pix_fmt bgra -s %WIDTH%x%HEIGHT% -r %FPS% -i - -vf format=nv12,hwupload_cuda,scale_cuda=iw/2:ih/2 -an -c:v h264_nvenc -preset p4 -rc vbr -cq 23 -b:v 0 "%FILENAME%"
+```
+
+**확인 및 복원**　게임 폴더의 `export.log`에서 `Stream mapping`에 `h264_nvenc`가 표시되는지 확인하고 해상도, 화질, 소요 시간을 비교하세요. 실패하거나 효과가 없으면 인수 옆의 `X`로 프리셋을 복원하거나 저장해 둔 두 값을 다시 입력하세요. `X`는 사용자 지정 FFmpeg 경로도 지웁니다. AMD 설정은 실제 기기에서 검증한 커뮤니티 PR을 기다리고 있습니다.
 
 ## 셰이더 호환성 경고(조명 모드)
 

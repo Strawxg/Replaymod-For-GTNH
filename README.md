@@ -57,9 +57,26 @@ ReplayMod 导出视频依赖 **ffmpeg**。ReplayMod 会按下面顺序查找（W
 （需含 `libx264` 的构建；essentials / full 均可）。
 本补丁在 **ffmpeg 9.1 full_build** 上实测导出正常。
 
-> 默认导出命令为：
-> `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <码率> -pix_fmt yuv420p "<out.mp4>"`
-> 该命令在 ffmpeg 7/8/9 上均可用。
+## 手动加速视频导出（可选，实验性）
+
+1.8 默认用 CPU 编码。先试试在渲染设置里按住 **Ctrl** 点击渲染或添加到队列，减少进度界面刷新。渲染时也可以取消勾选「显示预览」。这两项适用于各品牌显卡，成片帧率保持原设置。
+
+**NVIDIA 用户可手动使用 NVENC 编码。** 需要支持 H.264 NVENC 的显卡、可用的驱动和带 `h264_nvenc` 的 FFmpeg。它能减轻 CPU 编码负担。光影渲染和从显卡读回画面仍可能限制导出速度。
+
+1. 选择普通渲染和「MP4 - 一般质量」，宽高均用偶数，先用新文件名试导出几秒。
+2. 在「命令行设置」里备份原有两栏。保留「命令」栏原值，只把「命令行参数」整栏替换为下面一行。保留所有 `%…%` 占位符和引号。更换预设后请重新检查参数。
+
+```text
+-y -f rawvideo -pix_fmt bgra -s %WIDTH%x%HEIGHT% -r %FPS% -i - %FILTERS%-an -c:v h264_nvenc -preset p4 -rc vbr -cq 23 -b:v 0 -pix_fmt yuv420p "%FILENAME%"
+```
+
+**仅在已经使用 2× 抗锯齿时试用 CUDA 缩放。** 若 FFmpeg 同时支持 `hwupload_cuda` 和 `scale_cuda`，可以改用下面一行，将宽高各缩小一半再用 NVENC 编码。它会替代 ReplayMod 自带的缩放。其他抗锯齿档位请用上一行，否则成片尺寸会出错。为了提速无需开启 2×，它会让游戏渲染四倍像素。
+
+```text
+-y -f rawvideo -pix_fmt bgra -s %WIDTH%x%HEIGHT% -r %FPS% -i - -vf format=nv12,hwupload_cuda,scale_cuda=iw/2:ih/2 -an -c:v h264_nvenc -preset p4 -rc vbr -cq 23 -b:v 0 "%FILENAME%"
+```
+
+**验证与恢复**　检查游戏目录 `export.log` 的 `Stream mapping` 是否有 `h264_nvenc`，再核对分辨率、画质和耗时。若失败或没有改善，点击参数旁的 `X` 恢复预设，或粘回备份的两栏。`X` 也会清空自定义 FFmpeg 路径。AMD 加速参数待社区提供实测 PR。
 
 ## 光影（Shaders）与照明模式兼容性警告
 

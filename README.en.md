@@ -59,9 +59,26 @@ ReplayMod's video export depends on **ffmpeg**. On Windows it looks for it in th
 (needs a build with `libx264`; essentials or full both work).
 This patch was tested with **ffmpeg 9.1 full_build**.
 
-> The default export command is:
-> `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <bitrate> -pix_fmt yuv420p "<out.mp4>"`
-> It works on ffmpeg 7/8/9.
+## Speed up video export manually (optional, experimental)
+
+Release 1.8 uses CPU encoding by default. On any GPU, hold **Ctrl** while clicking Render or Add to Queue in Render Settings to refresh the progress screen less often. You can also uncheck **Show Preview** during export. Both keep the selected output frame rate.
+
+**NVIDIA NVENC** can reduce CPU load if your GPU and driver support H.264 NVENC and your FFmpeg build includes `h264_nvenc`. Shaders and reading frames back from the GPU can still limit export speed.
+
+1. Choose the default renderer and **MP4 - Default Quality**. Use even dimensions and a new filename for a short test.
+2. Save both original fields under **Command Line Settings**. Leave **Command** as it is and replace **Command Line Arguments** with the entire line below. Keep the `%…%` placeholders and quotes. Check the arguments again after switching presets.
+
+```text
+-y -f rawvideo -pix_fmt bgra -s %WIDTH%x%HEIGHT% -r %FPS% -i - %FILTERS%-an -c:v h264_nvenc -preset p4 -rc vbr -cq 23 -b:v 0 -pix_fmt yuv420p "%FILENAME%"
+```
+
+**CUDA scaling for existing 2× anti-aliasing jobs only.** If FFmpeg includes `hwupload_cuda` and `scale_cuda`, use the next line instead to halve each dimension on the GPU before NVENC encoding. This replaces ReplayMod’s scaling. Use the first line at all other anti-aliasing settings to keep the correct output size. Enabling 2× just for speed adds work because the game renders four times as many pixels.
+
+```text
+-y -f rawvideo -pix_fmt bgra -s %WIDTH%x%HEIGHT% -r %FPS% -i - -vf format=nv12,hwupload_cuda,scale_cuda=iw/2:ih/2 -an -c:v h264_nvenc -preset p4 -rc vbr -cq 23 -b:v 0 "%FILENAME%"
+```
+
+**Check and restore.** Look for `h264_nvenc` under `Stream mapping` in the game directory’s `export.log`. Compare resolution, quality and elapsed time. If it fails or does not help, click `X` beside the arguments to reset the preset or restore both saved fields. `X` also clears any custom FFmpeg path. Tested AMD settings are welcome via a community PR.
 
 ## Shader compatibility warning (lighting mode)
 

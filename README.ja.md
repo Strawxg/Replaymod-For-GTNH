@@ -56,9 +56,26 @@ ReplayMod の動画書き出しは **ffmpeg** に依存します。Windows で�
 （`libx264` を含むビルドが必要。essentials / full のどちらでも可）。
 このパッチは **ffmpeg 9.1 full_build** で書き出しを確認済みです。
 
-> デフォルトの書き出しコマンド：
-> `-y -f rawvideo -pix_fmt bgra -s <W>x<H> -r <FPS> -i - -an -c:v libx264 -b:v <ビットレート> -pix_fmt yuv420p "<out.mp4>"`
-> このコマンドは ffmpeg 7/8/9 で動作します。
+## 動画の書き出しを手動で高速化する（任意・実験的）
+
+1.8 の初期設定では CPU でエンコードします。GPU の種類を問わず、レンダリング設定で **Ctrl** を押しながらレンダリング開始またはキューへの追加をクリックすると、進捗画面の更新頻度が下がります。書き出し中に「プレビューを表示」をオフにする方法もあります。出力フレームレートは変わりません。
+
+**NVIDIA NVENC** を使うと CPU の負荷を軽減できます。H.264 NVENC 対応 GPU とドライバー、`h264_nvenc` を含む FFmpeg が必要です。シェーダーの描画や GPU からの画像の読み戻しに時間がかかる場合、効果は限られます。
+
+1. 通常のレンダリングと「MP4 - デフォルトの品質」を選び、幅と高さを偶数にします。新しいファイル名で数秒間の動画を試してください。
+2. 「コマンドライン設定」の両方の欄を控えます。「コマンド」はそのままにして「コマンドライン引数」を次の一行に置き換えます。`%…%` と引用符は残し、プリセットを変更したら引数を再確認してください。
+
+```text
+-y -f rawvideo -pix_fmt bgra -s %WIDTH%x%HEIGHT% -r %FPS% -i - %FILTERS%-an -c:v h264_nvenc -preset p4 -rc vbr -cq 23 -b:v 0 -pix_fmt yuv420p "%FILENAME%"
+```
+
+**すでにアンチエイリアスを 2× にしている場合のみ、CUDA で縮小できます。** FFmpeg が `hwupload_cuda` と `scale_cuda` に対応していれば、代わりに次の一行を使えます。ReplayMod 標準の縮小処理を置き換え、GPU で幅と高さを半分にしてから NVENC でエンコードします。他の倍率では出力サイズが変わるため、最初の例を使ってください。2× は描画する画素数が 4 倍になるので、高速化のために有効にする必要はありません。
+
+```text
+-y -f rawvideo -pix_fmt bgra -s %WIDTH%x%HEIGHT% -r %FPS% -i - -vf format=nv12,hwupload_cuda,scale_cuda=iw/2:ih/2 -an -c:v h264_nvenc -preset p4 -rc vbr -cq 23 -b:v 0 "%FILENAME%"
+```
+
+**確認と復元**　ゲームディレクトリの `export.log` で `Stream mapping` に `h264_nvenc` があることを確認し、解像度、画質、所要時間を比較します。失敗した場合や効果がない場合は、引数欄の横の `X` でプリセットに戻すか、控えた両方の値を復元します。`X` は FFmpeg のカスタムパスも消去します。AMD の設定は実機で確認した PR を募集しています。
 
 ## シェーダー互換性の警告（照明モード）
 
