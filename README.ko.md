@@ -122,3 +122,9 @@ GPU와 드라이버가 H.264 NVENC를 지원하고 사용하는 FFmpeg에 `h264_
 
 - 황혼의 숲(Twilight Forest)의 보호 결계가 카메라 시야를 방해하는 문제를 수정합니다. 해결 난이도가 높습니다.
 - Qz-UILib를 사용하여 ReplayMod 인터페이스를 리팩터링하고 더 현대적인 편집 환경을 제공합니다. 가까운 시일 내에 진행할 계획은 없습니다.
+
+## 감사의 말
+
+- ReplayMod 원작자: **CrushedPixel**, **johni0702**.
+- 호환 패치 레이어 아이디어의 작성자 Luoxueruoling과 [replaymod-gtnh-compat](https://github.com/Luoxueruoling/replaymod-gtnh-compat) 프로젝트.
+- AI 지원 도구: DeepSeek V4.1-Flash-1214, ChatGPT 6.3-Astra, Codex, DSH.

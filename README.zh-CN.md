@@ -122,3 +122,9 @@ AMD 和 Intel 尚未在对应硬件上实测。遇到问题时，请在重试前
 
 - 修复暮色森林的保护结界影响相机视野的问题（难度较高）。
 - 以 Qz-UILib 为基础重构 ReplayMod 界面，使其符合现代编辑风格。可预见的未来暂无这项计划。
+
+## 鸣谢
+
+- ReplayMod 原作者：**CrushedPixel**、**johni0702**。
+- 兼容补丁层思路作者 Luoxueruoling 与项目：[replaymod-gtnh-compat](https://github.com/Luoxueruoling/replaymod-gtnh-compat)。
+- AI 辅助工具：DeepSeek V4.1-Flash-1214、ChatGPT 6.3-Astra、Codex，以及 DSH 工具。

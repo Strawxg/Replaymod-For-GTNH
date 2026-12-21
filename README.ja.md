@@ -122,3 +122,9 @@ GPU とドライバーが H.264 NVENC に対応し、使用する FFmpeg に `h2
 
 - トワイライトフォレストの保護結界がカメラの視界に干渉する問題を修正します。対応の難易度は高いです。
 - Qz-UILib を使用して ReplayMod のインターフェースを作り直し、より現代的な編集体験を実現します。近い将来にこれを行う予定はありません。
+
+## 謝辞
+
+- ReplayMod の原作者：**CrushedPixel**、**johni0702**。
+- 互換パッチレイヤーの着想を生み出した Luoxueruoling と [replaymod-gtnh-compat](https://github.com/Luoxueruoling/replaymod-gtnh-compat) プロジェクト。
+- AI 支援ツール：DeepSeek V4.1-Flash-1214、ChatGPT 6.3-Astra、Codex、DSH。

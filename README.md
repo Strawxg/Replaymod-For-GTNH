@@ -122,3 +122,9 @@ To keep communication clear, please submit issues in **Chinese or English**.
 
 - Fix the Twilight Forest protection boundary interfering with the camera view. This is difficult to address.
 - Refactor the ReplayMod interface using Qz-UILib for a more modern editing experience. There are no plans to do this in the foreseeable future.
+
+## Acknowledgements
+
+- **CrushedPixel** and **johni0702**, original authors of ReplayMod.
+- Luoxueruoling, who developed the compatibility patch layer concept, and the [replaymod-gtnh-compat](https://github.com/Luoxueruoling/replaymod-gtnh-compat) project.
+- AI-assisted tools: DeepSeek V4.1-Flash-1214, ChatGPT 6.3-Astra, Codex, and DSH.
