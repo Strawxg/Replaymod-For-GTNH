@@ -194,7 +194,7 @@ public final class SplitWarning {
         }
     }
 
-    private static File configFile() {
+    static File configFile() {
         resolveMinecraft();
         try {
             Object mc = getMinecraft == null ? null : getMinecraft.invoke(null);

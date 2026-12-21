@@ -22,6 +22,8 @@
     "MixinCameraEntityEnsureView",
     "MixinNoFirstPersonHandInReplay",
     "MixinPipelinesNoPbo",
+    "MixinGuiRenderAcceleration",
+    "MixinFFmpegAcceleration",
     "MixinAe2PartAccessorNullMop",
     "MixinGuiPopupPreserveMouseLock",
     "MixinUserInputGuiScreenKeepMouseLock",
@@ -42,6 +44,7 @@
     "MixinGuiEditReplaySplitWarning",
     "MixinOpenGuiPacketReplaySuppress",
     "MixinReopenGuiPacketReplaySuppress",
-    "MixinReplayCameraNoRender"
+    "MixinReplayCameraNoRender",
+    "MixinFindItCameraRotation"
   ]
 }

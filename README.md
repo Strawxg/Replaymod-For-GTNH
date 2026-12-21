@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/Ocean.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/Frost.png">
+    <img src="docs/images/Frost.png" alt="ReplayMod for GT New Horizons" width="160" height="160">
+  </picture>
+</p>
+
 # ReplayMod 1.7.10 · GT New Horizons 兼容补丁
 
 **简体中文** | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
@@ -6,9 +14,12 @@
 > 录制、回放、导出视频。
 > 基于 ReplayMod（MIT，原作者 **CrushedPixel** / **johni0702**）。
 
-**当前版本：Release 1.8** · 对应 jar：`Replaymod-2.5.2-GTNH-release1.8.jar`（`10,929,151` 字节，`SHA-256 5DD9B5CC1E32759799446FFD7696AE7F21D6F84FE97A95B8224757C4AE16DCAD`）
+**当前版本：Release 2.0** · 对应 jar：`Replaymod-2.5.2-GTNH-release2.0.jar`（`10,946,585` 字节，`SHA-256 00D7B2EF2F7C70CA2DC0D99028F7EAAEB2787076716406CC9F23D8502CB9BB09`）
 
-**1.8 更新**：单问题修复版，仅一项改动——**自由摄像机在光影下不再投出玩家形阴影**。此前在回放中使用自由摄像机（悬空或移动，1.0x 与 8.0x 均可复现）时，地面或物体上会出现一个随相机移动的玩家轮廓阴影，严重影响导出视频质量。根因：回放时本地玩家 `Minecraft.thePlayer` 是 ReplayMod 合成的 `CameraEntity`（上游用 `shouldRenderInPass(int)=false` 表示它不应被当作实体绘制），但 Angelica/Iris 的阴影通道 `ShadowRenderer` 不检查该标志，而回放的 GameType 是 ADVENTURE，于是相机被当作普通玩家模型画进 shadow map（SteadFast 0.9.0 的两种实体阴影配置都会触发）。1.8 在 `RenderManager` 的实体分发入口仅当实体是 `CameraEntity` 时提前返回 `false`，跳过合成相机本体；被录制玩家、观战对象与其它实体的渲染和阴影保持原样，不改光影设置、不需要关闭玩家阴影、不改 GameType、相机控制或录像数据。首次拦截会写一行 `[replaycompat] A3-M skipped CameraEntity before RenderManager dispatch; caller=…`（仅一次，不会刷屏）。**1.7 的三项功能全部保留**：① FML OpenGui 前置保护；② A+ 地形快照（新拆分与停止→重新开始录制时保留后段地形）；③ B 旧分段恢复（从 `raw/` 恢复并另存 `-recovered.mcpr` 副本）。1.6 的热键修复与界面抑制（`suppressModularUiGuis` / `suppressReplayContainerGuis` / `enableReplayKeyEventFallback`）保持不变。详见下方「已知限制」。
+**2.0 更新**
+
+- **FindIt 物品检索**：回放收到容器位置时，自由相机不再自动转向。普通游戏中的自动转向设置和检索高亮仍然有效。
+- **硬件导出加速（实验性）**：首次使用默认关闭。启用后，ReplayMod 会试用本机可用的硬件编码器，并为符合条件的任务自动填入参数。
 
 > ⚠️ **免责声明（务必阅读）**：本补丁层的实现**主要由 AI 编码代理协作完成**（1.0–1.5 版由 DeepSeek V4.1 Pro / Flash 实现；自 2026-12-14 起由 GPT-6.3-Astra 主施工，DeepSeek 负责取证与复核）；维护者本人不是专业程序员，未完全掌握相关计算机代码知识。因此本项目**可能存在未知缺陷、兼容性问题或数据风险**。请**自行评估风险**后使用；欢迎反馈问题，但**不保证及时修复**。
 
@@ -25,7 +36,7 @@
 
 ## 安装
 
-1. 下载 `Replaymod-2.5.2-GTNH-release1.8.jar`，放入 GTNH 实例的 `mods/`。
+1. 下载 `Replaymod-2.5.2-GTNH-release2.0.jar`，放入 GTNH 实例的 `mods/`。
 2. 确保 `mods/` 里有以下**运行时依赖**（缺一不可）：
 
    | 依赖 | 最低版本 | 说明 |
@@ -57,9 +68,23 @@ ReplayMod 导出视频依赖 **ffmpeg**。ReplayMod 会按下面顺序查找（W
 （需含 `libx264` 的构建；essentials / full 均可）。
 本补丁在 **ffmpeg 9.1 full_build** 上实测导出正常。
 
-## 手动加速视频导出（可选，实验性）
+## 硬件导出加速（实验性）
 
-1.8 默认用 CPU 编码。先试试在渲染设置里按住 **Ctrl** 点击渲染或添加到队列，减少进度界面刷新。渲染时也可以取消勾选「显示预览」。这两项适用于各品牌显卡，成片帧率保持原设置。
+1. 在渲染设置中选择「默认渲染」和「MP4 - 一般质量」。首次建议使用 1920×1080，关闭抗锯齿。
+2. 打开「命令行设置」，点击「硬件导出加速（实验性）· 关」。看到「本功能为实验性功能，稳定性仍在测试中，是否启用？」后选择「启用」。
+3. 等待按钮显示检测结果。检测期间再次点击可取消。关闭加速即可恢复原参数。
+
+FFmpeg 依次试编码 **NVIDIA NVENC → AMD AMF → Intel QSV**，使用首个通过的编码器。若均不可用，则沿用原参数。只有在已选 2× 抗锯齿、使用 NVENC 且 CUDA 缩放测试通过时，才会改用 CUDA 缩放。
+
+自动填参要求默认 FFmpeg 命令和原始预设、不导出深度图、抗锯齿关闭或为 2×，输出宽高均为不超过 4096 的正偶数。自定义命令和参数会保留。曾在旧版仅启用 NVIDIA 加速的用户，如需检测其他品牌，请先关闭再重新启用。
+
+AMD 和 Intel 尚未在对应硬件上实测。遇到问题时，请在重试前保存 `export.log`，并在 Issues 中附上显卡、驱动、FFmpeg 版本和渲染设置。
+
+### 手动调整导出参数（可选）
+
+手动设置前请先关闭自动加速。
+
+先试试在渲染设置里按住 **Ctrl** 点击渲染或添加到队列，减少进度界面刷新。渲染时也可以取消勾选「显示预览」。这两项适用于各品牌显卡，成片帧率保持原设置。
 
 **NVIDIA 用户可手动使用 NVENC 编码。** 需要支持 H.264 NVENC 的显卡、可用的驱动和带 `h264_nvenc` 的 FFmpeg。它能减轻 CPU 编码负担。光影渲染和从显卡读回画面仍可能限制导出速度。
 
@@ -89,7 +114,7 @@ ReplayMod 的照明模式（FullBrightness）只修改原版 `gammaSetting`（Ga
 
 **自由摄像机的玩家形阴影（1.8 已修复，A3-M）**：与上述照明模式兼容性问题无关。1.8 起回放合成的 `CameraEntity` 在 `RenderManager` 实体分发入口被跳过，不再进入光影的 shadow map；被录制玩家、观战对象与其它实体的阴影不受影响，也不需要关闭玩家阴影。已在 GTNH 2.9.2（Angelica 2.2.46）下用 SteadFast 0.9.0 与 Complementary Unbound r5.10 实测通过；BSL 仅加载未做视觉验收，其它光影或版本未逐一验证。
 
-## 已知限制（Release 1.8 接受）
+## 已知限制（Release 2.0 接受）
 
 - **回放期间的 JourneyMap NPE 刷屏已在 1.2 修复**：以前每次维度切换都会打一组
   `Couldn't get service name: java.lang.NullPointerException ... getRealmsServerName()`，现在不再出现

@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/Ocean.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/Frost.png">
+    <img src="docs/images/Frost.png" alt="ReplayMod for GT New Horizons" width="160" height="160">
+  </picture>
+</p>
+
 # ReplayMod 1.7.10 · GT New Horizons Compatibility Patch
 
 [简体中文](README.md) | **English** | [日本語](README.ja.md) | [한국어](README.ko.md)
@@ -6,9 +14,12 @@
 > recording, replay, and video export.
 > Based on ReplayMod (MIT, by **CrushedPixel** / **johni0702**).
 
-**Current version: Release 1.8** · jar: `Replaymod-2.5.2-GTNH-release1.8.jar` (`10,929,151` bytes, `SHA-256 5DD9B5CC1E32759799446FFD7696AE7F21D6F84FE97A95B8224757C4AE16DCAD`)
+**Current version: Release 2.0** · jar: `Replaymod-2.5.2-GTNH-release2.0.jar` (`10,946,585` bytes, `SHA-256 00D7B2EF2F7C70CA2DC0D99028F7EAAEB2787076716406CC9F23D8502CB9BB09`)
 
-**New in 1.8**: a single-fix release with one change — **the free camera no longer casts a player-shaped shadow under shaders**. Previously, using ReplayMod's free camera in a replay (hovering or moving; reproducible at 1.0x and 8.0x) left a player-outline shadow that followed the camera on the ground or nearby objects, seriously degrading exported video. Cause: during a replay `Minecraft.thePlayer` is ReplayMod's synthetic `CameraEntity` (upstream marks it with `shouldRenderInPass(int)=false` so it should not be drawn as an entity), but Angelica/Iris's shadow pass (`ShadowRenderer`) does not check that flag, and the replay GameType is ADVENTURE, so the camera was drawn into the shadow map as a normal player model (both SteadFast 0.9.0 entity-shadow configurations trigger this). 1.8 hooks the `RenderManager` entity-dispatch entry and returns `false` early only for `CameraEntity`, skipping the synthetic camera itself; recorded players, spectated players and all other entities keep their rendering and shadows. No shader settings are changed, player shadows do not need to be disabled, and GameType, camera control and recording data are untouched. The first skip writes one log line, `[replaycompat] A3-M skipped CameraEntity before RenderManager dispatch; caller=…` (once per session, not per frame). **All three 1.7 features are retained**: ① FML OpenGui pre-construction guard; ② A+ terrain snapshots (new splits and stop-then-restart recordings); ③ B legacy segment recovery (restores from `raw/` and saves a new `-recovered.mcpr` copy). The 1.6 hotkey fix and GUI suppression (`suppressModularUiGuis` / `suppressReplayContainerGuis` / `enableReplayKeyEventFallback`) are unchanged. Verified in-game on GTNH 2.9.2 with SteadFast 0.9.0 and Complementary Unbound r5.10; BSL was only loaded, and no independent frame-by-frame check of exported video was made. See "Known limitations" below.
+**What’s new in 2.0**
+
+- **FindIt searches**: When a replay receives a container location, the free camera keeps its heading. Search highlights and your normal in-game rotation settings still work.
+- **Hardware export (experimental)**: Hardware export is off by default. Once enabled, ReplayMod tests the available encoders and fills in the arguments for supported jobs.
 
 > ⚠️ **Disclaimer (please read)**: this patch layer was implemented **mainly by AI coding agents working together** (releases 1.0–1.5 by DeepSeek V4.1 Pro / Flash; since 2026-12-14, GPT-6.3-Astra as main implementer with DeepSeek handling evidence gathering and review). The maintainer is not a professional programmer and does not fully understand the code, so **unknown defects, compatibility issues or data risks may exist**. Use at your own risk; feedback is welcome, but fixes are not guaranteed.
 
@@ -26,7 +37,7 @@ needs (UniMixins / GTNHLib / LWJGL3ify).
 
 ## Install
 
-1. Download `Replaymod-2.5.2-GTNH-release1.8.jar` and put it into the GTNH instance's `mods/`.
+1. Download `Replaymod-2.5.2-GTNH-release2.0.jar` and put it into the GTNH instance's `mods/`.
 2. Make sure the following **runtime dependencies** are present (all required):
 
    | Dependency | Minimum | Notes |
@@ -59,9 +70,23 @@ ReplayMod's video export depends on **ffmpeg**. On Windows it looks for it in th
 (needs a build with `libx264`; essentials or full both work).
 This patch was tested with **ffmpeg 9.1 full_build**.
 
-## Speed up video export manually (optional, experimental)
+## Hardware export (experimental)
 
-Release 1.8 uses CPU encoding by default. On any GPU, hold **Ctrl** while clicking Render or Add to Queue in Render Settings to refresh the progress screen less often. You can also uncheck **Show Preview** during export. Both keep the selected output frame rate.
+1. In Render Settings, select the default rendering method and the standard MP4 preset (normal quality). For your first test, try 1920×1080 with anti-aliasing off.
+2. Open the command-line settings, click **Hardware export (experimental) - off**, then select **Enable** in the confirmation dialog.
+3. Wait for the button to show the result. Click again during detection to cancel. Turning acceleration off restores the original arguments.
+
+FFmpeg tries **NVIDIA NVENC → AMD AMF → Intel QSV** in order. It uses the first encoder that passes a short encoding test. If none pass, ReplayMod keeps the original arguments. CUDA scaling is used only when 2× anti-aliasing is already selected, NVENC is active and the CUDA test passes.
+
+Automatic setup requires the default FFmpeg command and unmodified preset, no depth map, and anti-aliasing set to off or 2×. Both output dimensions must be positive even numbers no greater than 4096. Custom commands and arguments are preserved. If you enabled NVIDIA acceleration in an earlier build, turn it off and back on to check other vendors’ encoders.
+
+AMD and Intel support has not yet been tested on those GPUs. If you encounter problems, save `export.log` before retrying and include your GPU, driver, FFmpeg version and render settings in a GitHub issue.
+
+### Manual export settings (optional)
+
+Turn off automatic acceleration before changing the arguments manually.
+
+On any GPU, hold **Ctrl** while clicking Render or Add to Queue in Render Settings to refresh the progress screen less often. You can also uncheck **Show Preview** during export. Both keep the selected output frame rate.
 
 **NVIDIA NVENC** can reduce CPU load if your GPU and driver support H.264 NVENC and your FFmpeg build includes `h264_nvenc`. Shaders and reading frames back from the GPU can still limit export speed.
 
@@ -90,7 +115,7 @@ ReplayMod's lighting mode (FullBrightness) only sets the vanilla `gammaSetting` 
 - Whether to detect and warn about (or temporarily disable) incompatible packs while lighting mode is on is left for later review.
 - **Player-shaped shadow of the free camera under shaders (fixed in 1.8, A3-M)** — unrelated to the lighting-mode issue above. Since 1.8 the synthetic replay `CameraEntity` is skipped at the `RenderManager` entity-dispatch entry, so it no longer enters the shader's shadow map; recorded players, spectated players and other entities keep their shadows. Verified on GTNH 2.9.2 (Angelica 2.2.46) with SteadFast 0.9.0 and Complementary Unbound r5.10 without disabling player shadows; BSL was only loaded and not visually verified, and other shader packs or versions were not tested one by one.
 
-## Known limitations (accepted for Release 1.8)
+## Known limitations (accepted for Release 2.0)
 
 - **JourneyMap's replay-time NPE flood is fixed in 1.2** — previously every dimension change logged a
   full `Couldn't get service name: java.lang.NullPointerException ... getRealmsServerName()` stack

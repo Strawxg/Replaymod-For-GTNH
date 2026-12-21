@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/Ocean.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/Frost.png">
+    <img src="docs/images/Frost.png" alt="ReplayMod for GT New Horizons" width="160" height="160">
+  </picture>
+</p>
+
 # ReplayMod 1.7.10 · GT New Horizons 호환 패치
 
 [简体中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | **한국어**
@@ -6,9 +14,12 @@
 > 녹화, 리플레이, 영상 내보내기.
 > ReplayMod(MIT, 원작자 **CrushedPixel** / **johni0702**) 기반입니다.
 
-**현재 버전: Release 1.8** · 대응 jar: `Replaymod-2.5.2-GTNH-release1.8.jar`(`10,929,151` 바이트, `SHA-256 5DD9B5CC1E32759799446FFD7696AE7F21D6F84FE97A95B8224757C4AE16DCAD`)
+**현재 버전: Release 2.0** · 대응 jar: `Replaymod-2.5.2-GTNH-release2.0.jar`(`10,946,585` 바이트, `SHA-256 00D7B2EF2F7C70CA2DC0D99028F7EAAEB2787076716406CC9F23D8502CB9BB09`)
 
-**1.8 업데이트**: 단일 문제 수정 릴리즈로 변경은 하나입니다 — **셰이더 사용 시 프리 카메라가 더 이상 플레이어 모양 그림자를 드리우지 않습니다**. 이전에는 리플레이에서 프리 카메라를 사용하면(공중에 뜨거나 이동, 1.0x와 8.0x 모두 재현) 카메라를 따라 움직이는 플레이어 윤곽 그림자가 지면이나 물체에 나타나 내보내는 영상 품질을 크게 떨어뜨렸습니다. 원인: 리플레이 중 로컬 플레이어 `Minecraft.thePlayer`는 ReplayMod가 합성한 `CameraEntity`이며, 업스트림은 `shouldRenderInPass(int)=false`로 엔티티로 그려지지 않아야 함을 표시하지만 Angelica/Iris의 섀도 패스(`ShadowRenderer`)는 이 플래그를 확인하지 않고, 리플레이의 GameType은 ADVENTURE이므로 카메라가 일반 플레이어 모델로 shadow map에 그려졌습니다(SteadFast 0.9.0의 두 가지 엔티티 그림자 설정 모두에서 발생). 1.8은 `RenderManager` 엔티티 디스패치 진입점에서 엔티티가 `CameraEntity`일 때만 일찍 `false`를 반환해 합성 카메라 자체를 건너뜁니다. 녹화된 플레이어, 관전 대상 및 기타 엔티티의 렌더링과 그림자는 그대로입니다. 셰이더 설정은 바꾸지 않으며 플레이어 그림자를 꺼둘 필요도 없고, GameType·카메라 제어·녹화 데이터도 변경하지 않습니다. 첫 차단 시에만 `[replaycompat] A3-M skipped CameraEntity before RenderManager dispatch; caller=…` 한 줄을 기록합니다(세션당 한 번, 매 프레임이 아님). **1.7의 세 가지 기능은 모두 유지**: ① FML OpenGui 사전 가드, ② A+ 지형 스냅샷(새 분할 및 중지→녹화 재개), ③ B 구 세그먼트 복구(`raw/`에서 복원해 새 `-recovered.mcpr` 사본으로 저장). 1.6의 단축키 수정과 GUI 억제(`suppressModularUiGuis` / `suppressReplayContainerGuis` / `enableReplayKeyEventFallback`)도 그대로입니다. GTNH 2.9.2에서 SteadFast 0.9.0 및 Complementary Unbound r5.10으로 실기 확인했습니다. BSL은 로드만 했고, 내보낸 영상의 독립적인 프레임별 검사는 하지 않았습니다. 자세한 내용은 아래 '알려진 제한'을 참고하십시오.
+**2.0 변경 사항**
+
+- **FindIt 아이템 검색**: 리플레이에서 보관함 위치 정보를 받아도 자유 카메라의 방향이 바뀌지 않습니다. 검색 결과 강조 표시와 일반 플레이 중 자동 시점 전환 설정은 그대로 유지됩니다.
+- **하드웨어 인코딩 (실험 기능)**: 기본값은 꺼짐입니다. 기능을 켜면 사용할 수 있는 인코더를 테스트하고 지원되는 내보내기 작업에 맞춰 인수를 자동으로 입력합니다.
 
 > ⚠️ **면책 조항(필독)**: 이 패치 레이어의 구현은 **주로 AI 코딩 에이전트들의 협업으로 이루어졌습니다**(1.0–1.5 버전은 DeepSeek V4.1 Pro / Flash, 2026-12-14부터는 GPT-6.3-Astra가 주 구현, DeepSeek이 조사와 검토를 담당). 관리자는 전문 프로그래머가 아니며 코드를 완전히 이해하지 못합니다. 따라서 **알 수 없는 결함, 호환성 문제 또는 데이터 위험이 존재할 수 있습니다**. **자기 책임**으로 사용하십시오. 피드백은 환영하지만 수정을 보장하지는 않습니다.
 
@@ -25,7 +36,7 @@
 
 ## 설치
 
-1. `Replaymod-2.5.2-GTNH-release1.8.jar` 를 다운로드하여 GTNH 인스턴스의 `mods/` 에 넣습니다.
+1. `Replaymod-2.5.2-GTNH-release2.0.jar` 를 다운로드하여 GTNH 인스턴스의 `mods/` 에 넣습니다.
 2. `mods/` 에 다음 **런타임 의존성**이 있는지 확인합니다(모두 필수):
 
    | 의존성 | 최소 버전 | 설명 |
@@ -56,9 +67,23 @@ ReplayMod의 영상 내보내기는 **ffmpeg** 에 의존합니다. Windows에�
 (`libx264` 가 포함된 빌드 필요; essentials / full 모두 가능).
 이 패치는 **ffmpeg 9.1 full_build** 에서 내보내기를 확인했습니다.
 
-## 동영상 내보내기 수동 가속 (선택 사항, 실험 기능)
+## 하드웨어 인코딩 (실험 기능)
 
-1.8은 기본적으로 CPU로 인코딩합니다. 그래픽 카드 종류와 관계없이 렌더링 설정에서 **Ctrl**을 누른 채 렌더링 시작 또는 대기열 추가 버튼을 클릭하면 진행 화면을 덜 자주 갱신합니다. 내보내는 동안 **Show Preview**를 끌 수도 있습니다. 두 방법 모두 출력 프레임 속도를 유지합니다.
+1. 렌더링 설정에서 기본 렌더링 방식과 MP4 일반 화질 프리셋을 선택합니다. 처음에는 1920×1080 해상도에서 안티앨리어싱을 끄고 테스트해 보세요.
+2. 명령줄 설정에서 **Hardware export (experimental) - off**를 클릭한 뒤 확인 창에서 **Enable**을 선택합니다.
+3. 버튼에 감지 결과가 표시될 때까지 기다립니다. 감지 중에 다시 클릭하면 취소할 수 있습니다. 기능을 끄면 원래 인수로 돌아갑니다.
+
+FFmpeg가 **NVIDIA NVENC → AMD AMF → Intel QSV** 순서로 시험 인코딩을 진행하고 처음으로 성공한 인코더를 사용합니다. 모두 실패하면 원래 인수를 사용합니다. CUDA 축소는 안티앨리어싱이 2×로 설정되어 있고 NVENC가 선택되었으며 CUDA 테스트까지 통과한 경우에만 적용됩니다.
+
+자동 입력은 기본 FFmpeg 명령과 원본 프리셋을 사용하고 깊이 맵을 내보내지 않으며 안티앨리어싱이 꺼져 있거나 2×일 때만 적용됩니다. 출력 너비와 높이는 각각 4096 이하의 양의 짝수여야 합니다. 사용자 지정 명령과 인수는 유지됩니다. 이전 버전에서 NVIDIA 가속만 사용했다면 기능을 껐다가 다시 켜야 다른 제조사의 인코더도 감지합니다.
+
+AMD와 Intel GPU에서는 아직 실기 테스트를 진행하지 못했습니다. 문제가 발생하면 다시 시도하기 전에 `export.log`를 저장하고 GPU, 드라이버, FFmpeg 버전 및 렌더링 설정과 함께 GitHub Issues에 알려 주세요.
+
+### 내보내기 인수 수동 설정 (선택 사항)
+
+수동으로 설정하기 전에 자동 가속을 꺼 주세요.
+
+그래픽 카드 종류와 관계없이 렌더링 설정에서 **Ctrl**을 누른 채 렌더링 시작 또는 대기열 추가 버튼을 클릭하면 진행 화면을 덜 자주 갱신합니다. 내보내는 동안 **Show Preview**를 끌 수도 있습니다. 두 방법 모두 출력 프레임 속도를 유지합니다.
 
 **NVIDIA NVENC**로 CPU 부하를 줄일 수 있습니다. H.264 NVENC를 지원하는 GPU와 드라이버, `h264_nvenc`가 포함된 FFmpeg가 필요합니다. 셰이더 렌더링이나 GPU에서 프레임을 읽어 오는 과정이 느리면 효과가 제한적일 수 있습니다.
 
@@ -87,7 +112,7 @@ ReplayMod의 조명 모드(FullBrightness)는 바닐라 `gammaSetting`을 변경
 - 조명 모드 활성화 시 비호환 팩을 감지해 경고하거나 일시적으로 비활성화하는 호환 처리는 추후 검토 과제로 남겨 둡니다.
 - **셰이더 사용 시 프리 카메라의 플레이어 모양 그림자(1.8에서 수정, A3-M)** — 위의 조명 모드 호환성 문제와는 무관합니다. 1.8부터 리플레이가 합성한 `CameraEntity`는 `RenderManager`의 엔티티 디스패치 진입점에서 건너뛰어져 셰이더의 shadow map에 들어가지 않습니다. 녹화된 플레이어, 관전 대상 및 다른 엔티티의 그림자는 그대로입니다. GTNH 2.9.2(Angelica 2.2.46)에서 SteadFast 0.9.0 및 Complementary Unbound r5.10으로 플레이어 그림자를 끄지 않고 실기 확인했습니다. BSL은 로드만 하고 시각 검증하지 않았으며, 다른 셰이더 팩/버전은 일일이 검증하지 않았습니다.
 
-## 알려진 제한(Release 1.8 허용)
+## 알려진 제한(Release 2.0 허용)
 
 - **리플레이 중 JourneyMap의 NPE 반복 출력은 1.2에서 수정됨**: 이전에는 차원을 전환할 때마다
   `Couldn't get service name: java.lang.NullPointerException ... getRealmsServerName()` 스택 트레이스가 쌓였지만 이제는 나오지 않습니다
