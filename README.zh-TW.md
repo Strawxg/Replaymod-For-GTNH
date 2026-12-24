@@ -14,7 +14,9 @@
 
 ## 專案用途
 
-讓 **ReplayMod 1.7.10（2.5.2）** 在 **GT New Horizons（GTNH）2.9.0–2.9.2（Java 17–26 / lwjgl3ify）** 上正常運作，用於錄製、回放和匯出影片。GTNH 2.9.3 的相容性尚待測試。本相容補丁針對 ReplayMod（MIT，原作者 **CrushedPixel**、**johni0702**）開發。
+讓 **ReplayMod 1.7.10（2.5.2）** 在 **GT New Horizons（GTNH）2.9.0–2.9.2（Java 17–26 / lwjgl3ify）** 上正常運作，用於錄製、回放和匯出影片。本相容補丁針對 ReplayMod（MIT，原作者 **CrushedPixel**、**johni0702**）開發。
+
+**GTNH 2.9.3**：經實測，錄製正常，從主世界進入私人維度的過程也能正常回放。本次未測試影片匯出。
 
 ## 安裝
 

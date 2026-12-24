@@ -14,7 +14,9 @@
 
 ## Project purpose
 
-Make **ReplayMod 1.7.10 (2.5.2)** work on **GT New Horizons (GTNH) 2.9.0–2.9.2 (Java 17–26 / lwjgl3ify)** for recording, replay and video export. GTNH 2.9.3 compatibility has not been tested yet. This compatibility patch is built for ReplayMod (MIT, original authors **CrushedPixel** and **johni0702**).
+Make **ReplayMod 1.7.10 (2.5.2)** work on **GT New Horizons (GTNH) 2.9.0–2.9.2 (Java 17–26 / lwjgl3ify)** for recording, replay and video export. This compatibility patch is built for ReplayMod (MIT, original authors **CrushedPixel** and **johni0702**).
+
+**GTNH 2.9.3:** Recording and replaying a trip from the Overworld to a personal dimension worked in testing. Video export was not tested.
 
 ## Install
 
