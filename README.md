@@ -32,6 +32,17 @@ Make **ReplayMod 1.7.10 (2.5.2)** work on **GT New Horizons (GTNH) 2.9.0–2.9.2
 3. **Remove the original** `replaymod-1.7.10-2.5.2.jar`. Both files use the same mod ID (`replaymod`), so loading both causes a duplicate-mod conflict.
 4. Launch the game. A **Replay Center** entry appears on the main menu. Use ReplayMod’s keybinds to start and stop recording.
 
+## Moving your replays when upgrading GTNH
+
+Finish saving recordings and exporting videos, then close Minecraft and back up the old instance. If the upgrade creates a new instance, install one compatible ReplayMod JAR as described above. Copy the following items from the old game directory to the same locations in the new one. Keep both copies if names conflict.
+
+- **Recordings:** Copy the entire `replay_recordings/` folder, including `raw/`, all `.mcpr` files and any pre-split backups. Saved camera paths and markers are stored in the replay. Keep file names and subfolders intact so split recordings can be matched to their originals for recovery.
+- **Finished work:** Keep `replay_videos/` and any screenshots you want from `screenshots/`. If you changed `recordingPath` or `renderPath` in `config/replaymod.cfg`, use the actual folders and check the paths in the new instance.
+- **Optional settings:** To keep your preferences, copy `config/replaymod.cfg`, `config/replaycompat.cfg` (hardware export and split warnings), `config/replaymod-rendersettings.json` and `config/replaymod-screenshotsettings.json` if present. Recheck keybinds in Controls instead of replacing the entire `options.txt`.
+- **FFmpeg:** If installed inside the instance, copy `ffmpeg/` or reinstall it. Check any custom executable and output paths before exporting. You can skip `.replay_cache/` and `export.log`.
+
+Open a copy of an old recording in **Replay Center** and check playback and saved camera paths. Keep the old instance until you’re satisfied: mod changes can affect older replays.
+
 ## Video export needs FFmpeg
 
 ReplayMod depends on **FFmpeg** to export videos. On Windows, it searches in this order:

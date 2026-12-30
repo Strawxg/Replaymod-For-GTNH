@@ -32,6 +32,17 @@
 3. **務必移除原版** `replaymod-1.7.10-2.5.2.jar`。兩者使用相同的模組 ID（`replaymod`），同時載入會發生重複模組衝突。
 4. 啟動遊戲，主選單右側會出現 **Replay Center** 入口。使用 ReplayMod 的按鍵綁定開始或停止錄製。
 
+## 升級 GTNH 時的移轉注意事項
+
+請等錄影存檔及影片匯出完成後，再關閉遊戲並備份舊實例。若升級後改用新實例，請依上方說明安裝一份相容的 ReplayMod，並將下列項目從舊實例的遊戲目錄複製到新實例的對應位置。若檔名相同，請保留兩份，避免覆寫。
+
+- **錄影檔：** 請完整複製 `replay_recordings/`，包含 `raw/`、所有 `.mcpr` 檔案及分割前的備份。儲存的攝影機路徑與標記都在錄影檔內。請保留原始檔名和目錄結構，以便還原分割的錄影時找到對應的原始檔。
+- **影片與螢幕截圖：** 視需要保留 `replay_videos/` 和 `screenshots/` 中的作品。若曾在 `config/replaymod.cfg` 中修改 `recordingPath` 或 `renderPath`，請以實際目錄為準，並在新實例中確認路徑。
+- **設定（選用）：** 如要沿用原設定，請複製已有的 `config/replaymod.cfg`、`config/replaycompat.cfg`（硬體匯出加速與分割提示）、`config/replaymod-rendersettings.json` 和 `config/replaymod-screenshotsettings.json`。請在「控制」中重新確認快捷鍵，不建議直接覆寫整份 `options.txt`。
+- **FFmpeg：** 若安裝在實例內，請複製 `ffmpeg/` 或重新安裝。匯出前請檢查自訂的執行檔路徑和輸出路徑。`.replay_cache/` 與 `export.log` 無須移轉。
+
+請在新實例的 **Replay Center** 中開啟舊錄影檔的副本，檢查回放及已儲存的攝影機路徑。模組變動可能影響舊錄影，確認可用前請保留舊實例。
+
 ## 匯出影片需要 FFmpeg
 
 ReplayMod 匯出影片依賴 **FFmpeg**。在 Windows 上，它會依下列順序尋找：
