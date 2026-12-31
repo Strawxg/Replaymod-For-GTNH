@@ -106,7 +106,7 @@ public final class HardwareControl {
         worker = new Thread(() -> {
             Thread current = Thread.currentThread();
             try {
-                File file = new File(settings.getExportCommandOrDefault());
+                File file = HardwareProbe.resolve(settings.getExportCommandOrDefault());
                 HardwareProbe result = HardwareProbe.check(file, nvidiaOnly);
                 ReplayMod.instance.runLater(() -> finish(current, result, null, nvidiaOnly));
             } catch (InterruptedException cancelled) {
@@ -178,11 +178,15 @@ public final class HardwareControl {
                 label("硬件加速已开 · 当前设置沿用原参数", "Hardware export on - original arguments for this job");
                 return;
             }
-            preview = HardwareExport.template(settings, result.encoder, result.cuda);
+            preview = result.route.template(settings, result.cuda);
             gui.exportArguments.setText(preview).setDisabled();
             if (result.encoder != HardwareEncoder.NVENC) {
                 String name = result.encoder.label;
                 boolean scaled = settings.getAntiAliasing() == RenderSettings.AntiAliasing.X2;
+                if (scaled && result.route.uploadsFrames()) {
+                    label("VA-API 编码 · CPU 缩放", "VA-API on - CPU scaling");
+                    return;
+                }
                 label(name + (scaled ? " 编码 · 保留原缩放" : " 硬件编码已开"),
                         name + (scaled ? " on - original scaling" : " encoding on"));
             } else if (preview.contains("scale_cuda")) {

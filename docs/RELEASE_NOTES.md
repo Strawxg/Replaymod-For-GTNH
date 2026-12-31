@@ -1,3 +1,33 @@
+# ReplayMod 2.5.2 for GTNH · Release 2.1
+
+You can now edit and export a compatible copy of a GTNH 2.9.2 recording in GTNH 2.9.3. This release also adds experimental hardware encoding for macOS and Linux.
+
+## Open an older recording
+
+1. Close Minecraft, back up your recordings and replace the old ReplayMod JAR in the new instance’s `mods/` folder. Keep only one ReplayMod JAR. If FFmpeg was installed inside the old instance, copy its `ffmpeg/` folder as well.
+2. Copy `replay_recordings/` to the new instance. Open one 2.9.2 recording in **Replay Center** and select **Create and edit a copy**.
+3. Continue editing the file ending in `-GT New Horizons 2.9.3-compat.mcpr`. Earlier `-GTNH293-…` copies still open. Existing copies are never overwritten during creation. Check playback and saved camera paths before deleting the original manually.
+
+The migration path is limited to the tested 2.9.2 → 2.9.3 profile. ReplayMod checks registrations before opening and may block loading if blocks are missing or machine variants cannot be verified. For those recordings, use the original instance. Some machines may look different after migration.
+
+Fixed a case where an obsolete WAILAPlugins configuration packet disconnected playback before terrain loaded. The compatible copy uses local tooltip settings. The recorded packet stream and normal multiplayer checks are unchanged.
+
+## Experimental hardware export
+
+Off by default. In **Render Settings**, select the default renderer and **MP4 - Default Quality**, then enable hardware export in **Command Line Settings**. Keep the default command and preset. If probing fails, the original arguments are preserved.
+
+- Windows: NVIDIA NVENC, AMD AMF, then Intel QSV.
+- macOS: VideoToolbox.
+- Linux: NVENC first, then VA-API and QSV per render device. The launcher must be able to access the device and find FFmpeg.
+
+The migration test build exported a 171-frame clip from a compatible copy at 1920×1080, 60 fps (2.85 s, H.264 via `libx264`). All frames decoded successfully. This was a software encode. AMD and Intel GPUs, macOS and Linux still need testing on real hardware. Please report issues in English or Chinese with your pack version, steps to reproduce and relevant logs. For export issues, save `export.log` before retrying.
+
+**Asset:** `Replaymod-2.5.2-GTNH-release2.1.jar` (10,974,167 bytes)
+
+**SHA-256:** `08840D54C746F3E78935E1E6F492D25C972A6D2B0E8A61448CE51F86AA7507F9`
+
+---
+
 # Release notes — release1.6
 
 **Attach to this release:** `Replaymod-2.5.2-GTNH-release1.6.jar`

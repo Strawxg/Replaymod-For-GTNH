@@ -16,11 +16,11 @@
 
 Make **ReplayMod 1.7.10 (2.5.2)** work on **GT New Horizons (GTNH) 2.9.0–2.9.2 (Java 17–26 / lwjgl3ify)** for recording, replay and video export. This compatibility patch is built for ReplayMod (MIT, original authors **CrushedPixel** and **johni0702**).
 
-**GTNH 2.9.3:** Recording and replaying a trip from the Overworld to a personal dimension worked in testing. Video export was not tested.
+**GTNH 2.9.3:** Recording, splitting and playback across the Overworld and a personal dimension have been tested. A compatible copy of a 2.9.2 recording also exported successfully at 1080p60 (171 frames, `libx264`).
 
 ## Install
 
-1. Download `Replaymod-2.5.2-GTNH-release2.0.jar` and place it in the GTNH instance’s `mods/` folder.
+1. Download `Replaymod-2.5.2-GTNH-release2.1.jar` and place it in the GTNH instance’s `mods/` folder.
 2. Make sure the following **runtime dependencies** are installed (all are required):
 
    | Dependency | Minimum version | Purpose |
@@ -41,7 +41,9 @@ Finish saving recordings and exporting videos, then close Minecraft and back up 
 - **Optional settings:** To keep your preferences, copy `config/replaymod.cfg`, `config/replaycompat.cfg` (hardware export and split warnings), `config/replaymod-rendersettings.json` and `config/replaymod-screenshotsettings.json` if present. Recheck keybinds in Controls instead of replacing the entire `options.txt`.
 - **FFmpeg:** If installed inside the instance, copy `ffmpeg/` or reinstall it. Check any custom executable and output paths before exporting. You can skip `.replay_cache/` and `export.log`.
 
-Open a copy of an old recording in **Replay Center** and check playback and saved camera paths. Keep the old instance until you’re satisfied: mod changes can affect older replays.
+**GTNH 2.9.2 → 2.9.3:** Open one old recording in **Replay Center** and choose **Create and edit a copy**. Reopen the file ending in `-GT New Horizons 2.9.3-compat.mcpr` to continue editing. Earlier `-GTNH293-…` copies still work. Check playback and saved camera paths before manually deleting the original. ReplayMod never deletes it during migration.
+
+If a registered block is missing or a machine variant cannot be verified, loading may be blocked. Use the original instance in that case. Other version pairs have not been verified.
 
 ## Video export needs FFmpeg
 
@@ -66,11 +68,11 @@ Hardware export is off by default. These steps apply to the default renderer, th
 2. Open **Command Line Settings** and click **Hardware export (experimental) - off**. Read the confirmation dialog and select **Enable**.
 3. Wait for the button to show the result. Click it again during detection to cancel. Turning acceleration off restores the original arguments.
 
-FFmpeg tries **NVIDIA NVENC → AMD AMF → Intel QSV** in order, using the first encoder that passes a short encoding test. If none pass, ReplayMod keeps the original arguments. CUDA scaling is used only when 2× anti-aliasing is already selected, NVENC is active and the CUDA test passes.
+FFmpeg runs a short test and uses the first working encoder. Windows tries **NVENC → AMF → QSV**; Linux tries **NVENC**, then **VA-API → QSV** per render device. macOS tries **VideoToolbox**. On Linux and macOS, make sure the launcher can find `ffmpeg` on its `PATH`. If no test succeeds, the original arguments are kept. CUDA scaling requires NVENC, 2× anti-aliasing and a successful scaling test.
 
 Automatic setup requires the default FFmpeg command and an unmodified preset, no depth map, and anti-aliasing set to off or 2×. Both output dimensions must be positive even numbers no greater than 4096. Custom commands and arguments are left unchanged. If you enabled NVIDIA acceleration in an earlier build, turn it off and back on to check other vendors’ encoders.
 
-AMD and Intel encoding has not yet been tested on matching GPUs. If you encounter problems, save `export.log` before retrying and include your GPU, driver, FFmpeg version and render settings in a GitHub issue.
+AMD and Intel GPUs, macOS and Linux still need testing on real hardware. If you encounter problems, save `export.log` before retrying and include your GPU, driver, FFmpeg version and render settings in a GitHub issue.
 
 ### Manual export settings (optional)
 
@@ -130,6 +132,8 @@ To keep communication clear, please submit issues in **Chinese or English**.
 **Known issue:** GTNH uses Angelica and realistic-darkness mods. Shader packs other than the Complementary series may leave dark areas hard to see. Try removing Darkerer first when troubleshooting.
 
 **v2.0 — Important update.** Added experimental hardware acceleration for exports. It can detect NVIDIA (recommended), AMD and Intel graphics cards and configure the arguments automatically. AMD and Intel have not yet been tested on matching hardware. Also fixed FindIt turning the replay camera while you search for items with T.
+
+**v2.1 — Replay migration.** Edit and export compatible copies of GTNH 2.9.2 recordings in 2.9.3. Fixed missing terrain caused by an obsolete WAILAPlugins setting. Added experimental hardware export paths for macOS and Linux.
 
 ## Future plans
 

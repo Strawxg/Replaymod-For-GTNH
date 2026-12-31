@@ -16,11 +16,11 @@
 
 讓 **ReplayMod 1.7.10（2.5.2）** 在 **GT New Horizons（GTNH）2.9.0–2.9.2（Java 17–26 / lwjgl3ify）** 上正常運作，用於錄製、回放和匯出影片。本相容補丁針對 ReplayMod（MIT，原作者 **CrushedPixel**、**johni0702**）開發。
 
-**GTNH 2.9.3**：經實測，錄製正常，從主世界進入私人維度的過程也能正常回放。本次未測試影片匯出。
+**GTNH 2.9.3**：已實測錄影、分割，以及從主世界進入私人維度的重播。使用 2.9.2 錄影檔的相容副本也成功匯出 1080p60 影片（171 幀，`libx264`）。
 
 ## 安裝
 
-1. 下載 `Replaymod-2.5.2-GTNH-release2.0.jar`，放入 GTNH 遊戲執行個體的 `mods/` 資料夾。
+1. 下載 `Replaymod-2.5.2-GTNH-release2.1.jar`，放入 GTNH 遊戲執行個體的 `mods/` 資料夾。
 2. 確保已安裝以下**執行階段相依套件**（缺一不可）：
 
    | 相依套件 | 最低版本 | 用途 |
@@ -41,7 +41,9 @@
 - **設定（選用）：** 如要沿用原設定，請複製已有的 `config/replaymod.cfg`、`config/replaycompat.cfg`（硬體匯出加速與分割提示）、`config/replaymod-rendersettings.json` 和 `config/replaymod-screenshotsettings.json`。請在「控制」中重新確認快捷鍵，不建議直接覆寫整份 `options.txt`。
 - **FFmpeg：** 若安裝在實例內，請複製 `ffmpeg/` 或重新安裝。匯出前請檢查自訂的執行檔路徑和輸出路徑。`.replay_cache/` 與 `export.log` 無須移轉。
 
-請在新實例的 **Replay Center** 中開啟舊錄影檔的副本，檢查回放及已儲存的攝影機路徑。模組變動可能影響舊錄影，確認可用前請保留舊實例。
+**GTNH 2.9.2 → 2.9.3**：在 **Replay Center** 中單獨開啟一份舊錄影檔，選擇建立相容副本並編輯。若要繼續編輯，請開啟檔名以 `-GT New Horizons 2.9.3-compat.mcpr` 結尾的副本。舊版的 `-GTNH293-…` 副本仍可開啟。移轉時會保留原始錄影檔，確認重播與已儲存的攝影機路徑正常後，可手動刪除原始檔。
+
+若缺少已註冊的方塊，或無法確認機器型號是否相容，程式可能會阻止載入。此時請使用原實例。其他版本組合尚未驗證。
 
 ## 匯出影片需要 FFmpeg
 
@@ -68,11 +70,11 @@ ReplayMod 匯出影片依賴 **FFmpeg**。在 Windows 上，它會依下列順�
 2. 開啟**命令列設定**，點擊**硬體匯出加速（實驗性）· 關**。閱讀確認提示後選擇**啟用**。
 3. 等待按鈕顯示偵測結果。偵測期間再次點擊可取消。關閉加速即可還原原始參數。
 
-FFmpeg 會依序試編碼 **NVIDIA NVENC → AMD AMF → Intel QSV**，採用第一個通過短時試編碼的編碼器。若都未通過，則沿用原始參數。只有在已選用 2× 反鋸齒、啟用 NVENC 且 CUDA 測試通過時，才會改用 CUDA 縮放。
+FFmpeg 會短暫試編碼，採用第一個通過測試的編碼器。Windows 依序嘗試 **NVENC → AMF → QSV**；Linux 先嘗試 **NVENC**，再針對每個算繪裝置依序嘗試 **VA-API → QSV**；macOS 嘗試 **VideoToolbox**。在 Linux 和 macOS 上，請確認啟動器能從 `PATH` 找到 `ffmpeg`。若皆未通過，則沿用原始參數。僅在啟用 NVENC、已選擇 2× 反鋸齒且縮放測試通過時才使用 CUDA 縮放。
 
 自動填入參數要求使用預設 FFmpeg 指令和未經修改的預設集、不匯出深度圖，且反鋸齒關閉或為 2×；輸出寬高均須為不超過 4096 的正偶數。自訂指令與參數會保留。曾於舊版僅啟用 NVIDIA 加速的使用者，如需偵測其他品牌的編碼器，請先關閉再重新啟用。
 
-AMD 與 Intel 尚未在對應硬體上實測。遇到問題時，請在重試前儲存 `export.log`，並在 GitHub Issues 中附上顯示卡、驅動程式、FFmpeg 版本與渲染設定。
+AMD、Intel 顯示卡及 macOS、Linux 平台尚未經過實機驗證。遇到問題時，請在重試前儲存 `export.log`，並在 GitHub Issues 中附上顯示卡、驅動程式、FFmpeg 版本與渲染設定。
 
 ### 手動調整匯出參數（選填）
 
@@ -132,6 +134,8 @@ AMD 與 Intel 尚未在對應硬體上實測。遇到問題時，請在重試前
 **已知問題：** GTNH 使用 Angelica 並包含真實黑暗類模組。除 Complementary 系列外，其他光影包可能使黑暗區域難以看清；排查時建議先移除 Darkerer 模組再試。
 
 **v2.0 — 重要更新。** 新增實驗性硬體匯出加速，可偵測 NVIDIA（建議）、AMD 與 Intel 顯示卡並自動設定參數。AMD 與 Intel 尚未在對應硬體上實測。同時修正了在回放中使用 FindIt 按下 T 搜尋物品時，相機視角被扭轉的問題。
+
+**v2.1 — 舊錄影檔移轉。** 支援在 GTNH 2.9.3 中編輯及匯出 2.9.2 錄影檔的相容副本，修正舊版 WAILAPlugins 設定導致重播時地形消失的問題。新增 macOS 和 Linux 實驗性硬體匯出支援。
 
 ## 未來規劃
 

@@ -7,6 +7,9 @@
   "target": "@env(DEFAULT)",
   "client": [
     "MixinGuiCustomReplayEntry",
+    "MixinReplayMigrationViewer",
+    "MixinReplayMigrationSender",
+    "MixinReplayMigrationClose",
     "MixinEtFuturumPlayer",
     "MixinJourneymapWorldName",
     "MixinNetHandlerPlayClientSpawnGuard",

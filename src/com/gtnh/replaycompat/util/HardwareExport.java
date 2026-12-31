@@ -6,6 +6,7 @@ import com.replaymod.render.RenderSettings.EncodingPreset;
 import com.replaymod.render.RenderSettings.RenderMethod;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.Locale;
 
 /** One policy for the settings preview and the final FFmpeg argument expansion. */
@@ -13,8 +14,6 @@ public final class HardwareExport {
     static final String TAG = "[replaycompat] alpha: ";
     static final String KEY = "hardwareExport.enabled";
     static final String LEGACY_KEY = "nvidiaExport.enabled";
-    static final String SCALE = "format=nv12,hwupload_cuda,scale_cuda=iw/2:ih/2";
-    private static final String SOFTWARE = "-c:v libx264 -preset ultrafast";
     private static volatile HardwareProbe active;
 
     private HardwareExport() {
@@ -40,37 +39,37 @@ public final class HardwareExport {
                 && width <= 4096 && height <= 4096;
     }
 
-    static String template(RenderSettings settings, HardwareEncoder encoder, boolean cuda) {
-        String original = settings.getExportArguments();
-        if (!accepts(settings) || !original.contains(SOFTWARE) || !original.contains("%FILTERS%")) {
-            return original;
+    public static final class Job {
+        public final String command;
+        public final String arguments;
+
+        private Job(String command, String arguments) {
+            this.command = command;
+            this.arguments = arguments;
         }
-        String encoded = original.replace(SOFTWARE, encoder.arguments)
-                .replace("-pix_fmt yuv420p", "-pix_fmt " + encoder.pixelFormat);
-        // ReplayMod supplies doubled BGRA dimensions for X2. Apply exactly one downscale.
-        if (encoder == HardwareEncoder.NVENC && cuda && settings.getAntiAliasing() == AntiAliasing.X2) {
-            return encoded.replace("%FILTERS%", "-vf " + SCALE + " ").replace(" -pix_fmt yuv420p", "");
-        }
-        return encoded;
     }
 
-    public static String forJob(RenderSettings settings) {
+    public static Job forJob(RenderSettings settings) {
         String original = settings.getExportArguments();
         HardwareProbe check = active;
         if (check == null || !accepts(settings) || settings.getOutputFile() == null
                 || !settings.getOutputFile().getName().toLowerCase(Locale.ROOT).endsWith(".mp4")) {
-            return original;
+            return new Job(null, original);
         }
-        File executable = new File(settings.getExportCommandOrDefault());
-        if (!check.matches(executable)) {
-            System.out.println(TAG + "FFmpeg changed, using original export arguments");
-            return original;
+        try {
+            File executable = HardwareProbe.resolve(settings.getExportCommandOrDefault());
+            String result = check.route.template(settings, check.cuda);
+            if (!result.equals(original) && check.matches(executable) && check.supports(settings)) {
+                System.out.println(TAG + "export using " + check.encoder
+                        + (result.contains("scale_cuda") ? " + CUDA scale" : ""));
+                return new Job(executable.getAbsolutePath(), result);
+            }
+        } catch (InterruptedException cancelled) {
+            Thread.currentThread().interrupt();
+        } catch (IOException | SecurityException error) {
+            System.out.println(TAG + "cannot verify FFmpeg: " + error);
         }
-        String result = template(settings, check.encoder, check.cuda);
-        if (!result.equals(original)) {
-            System.out.println(TAG + "export using " + check.encoder
-                    + (result.contains("scale_cuda") ? " + CUDA scale" : ""));
-        }
-        return result;
+        System.out.println(TAG + "using original export arguments");
+        return new Job(null, original);
     }
 }
